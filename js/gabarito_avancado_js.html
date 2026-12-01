@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resolução Comentada — Lista de Compras (ES6+ e API REST)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- Toast de Notificação (substitui qualquer uso de alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all">
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/30 px-3 py-1 text-xs font-semibold text-blue-200 mb-3">
+            Resolução Comentada • Gabarito Interativo
+          </span>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+            Lista de Compras Modular (ES6+ e API REST)
+          </h1>
+          <p class="mt-2 text-slate-300 text-sm sm:text-base max-w-2xl">
+            Evolução arquitetural do script monolítico para módulos ES coesos, Classes ES6, imutabilidade de estado, consumo assíncrono com <code class="text-blue-300 font-mono">fetch</code> e renderização segura do DOM.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200">ES Modules</span>
+          <span class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200">Classes ES6</span>
+          <span class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200">async / await</span>
+          <span class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200">?. &amp; ??</span>
+          <span class="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200">Sem XSS</span>
+        </div>
+      </div>
+
+      <!-- Navegação Principal por Abas -->
+      <nav class="mt-8 flex flex-wrap gap-2" aria-label="Seções da resolução">
+        <button type="button" data-section="arquitetura" class="nav-btn rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-blue-600 text-white shadow-sm">
+          1. Arquitetura
+        </button>
+        <button type="button" data-section="codigo" class="nav-btn rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-white/10 text-slate-200 hover:bg-white/20">
+          2. Código Comentado
+        </button>
+        <button type="button" data-section="demo" class="nav-btn rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-white/10 text-slate-200 hover:bg-white/20">
+          3. Demo Interativa + Rede
+        </button>
+        <button type="button" data-section="checklist" class="nav-btn rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-white/10 text-slate-200 hover:bg-white/20">
+          4. Checklist de Validação
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- =================================================================== -->
+    <!-- SEÇÃO 1: ARQUITETURA E SEPARAÇÃO DE RESPONSABILIDADES               -->
+    <!-- =================================================================== -->
+    <section id="sec-arquitetura" class="section-panel space-y-6">
+      <div class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+        <h2 class="text-xl font-bold text-slate-900">De Monólito (<code class="font-mono text-blue-600">app.js</code>) para Arquitetura Modular</h2>
+        <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+          Clique em cada módulo abaixo para inspecionar sua responsabilidade exata, o que <strong>não deve</strong> conter e como ele se comunica com o restante da aplicação.
+        </p>
+
+        <!-- Grade de Módulos Interativos -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="arch-cards">
+          <!-- Renderizado via JS -->
+        </div>
+
+        <!-- Painel de Detalhes do Módulo Selecionado -->
+        <div id="arch-detail" class="mt-6 rounded-xl bg-slate-50 border border-slate-200 p-5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Comparativo Rápido: Valor vs. Referência -->
+      <div class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Laboratório Rápido: Valor vs. Referência (<code class="font-mono text-blue-600">structuredClone</code>)</h3>
+            <p class="text-sm text-slate-600">Teste na hora a diferença entre cópia por referência, cópia rasa (<code class="font-mono">...</code>) e cópia profunda (<code class="font-mono">structuredClone</code>).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-test-ref" class="rounded-xl bg-rose-100 text-rose-800 hover:bg-rose-200 px-3 py-2 text-xs font-semibold transition">Testar Referência (=)</button>
+            <button type="button" id="btn-test-shallow" class="rounded-xl bg-amber-100 text-amber-800 hover:bg-amber-200 px-3 py-2 text-xs font-semibold transition">Testar Shallow (...)</button>
+            <button type="button" id="btn-test-deep" class="rounded-xl bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-3 py-2 text-xs font-semibold transition">Testar structuredClone()</button>
+          </div>
+        </div>
+        <div id="memory-output" class="rounded-xl bg-slate-900 text-slate-100 p-4 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
+          Clique em um dos botões acima para simular a alteração de <span class="text-amber-300">copia.detalhes.categoria = "Limpeza"</span> a partir de <span class="text-sky-300">itemBase</span>.
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEÇÃO 2: CÓDIGO COMENTADO ARQUIVO POR ARQUIVO                       -->
+    <!-- =================================================================== -->
+    <section id="sec-codigo" class="section-panel hidden space-y-6">
+      <div class="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-slate-200">
+        <!-- Seletor de Arquivos -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div class="flex flex-wrap gap-2" id="file-tabs">
+            <!-- Botões de arquivos gerados via JS -->
+          </div>
+          <button type="button" id="btn-copy-code" class="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 text-xs font-semibold transition">
+            Copiar arquivo atual
+          </button>
+        </div>
+
+        <!-- Grade: Código à esquerda + Comentários Didáticos à direita -->
+        <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Visualizador de Código -->
+          <div class="lg:col-span-8 flex flex-col">
+            <div class="flex items-center justify-between rounded-t-xl bg-slate-800 px-4 py-2.5 text-xs text-slate-300">
+              <span id="current-filename" class="font-mono font-semibold text-white">models.js</span>
+              <span id="highlight-indicator" class="text-blue-300">Clique em um comentário ao lado para destacar as linhas</span>
+            </div>
+            <div class="rounded-b-xl bg-slate-950 text-slate-100 p-4 overflow-x-auto max-h-[600px] overflow-y-auto font-mono text-xs sm:text-[13px] leading-relaxed" id="code-container">
+              <!-- Linhas renderizadas via JS -->
+            </div>
+          </div>
+
+          <!-- Painel de Comentários Didáticos -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Comentários Didáticos</h3>
+              <button type="button" id="btn-clear-highlight" class="text-xs font-semibold text-blue-600 hover:underline hidden">Limpar destaque</button>
+            </div>
+            <div id="annotations-container" class="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+              <!-- Cards de explicação renderizados via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEÇÃO 3: DEMONSTRAÇÃO INTERATIVA + SIMULADOR DE REDE                -->
+    <!-- =================================================================== -->
+    <section id="sec-demo" class="section-panel hidden space-y-6">
+      <!-- Barra de Controle do Simulador de Rede -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Simulador de Rede (DevTools Embutido)</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Alterne o perfil de rede abaixo e recarregue ou adicione itens para ver os estados de interface e o fallback <code class="font-mono">storage.js</code> funcionando ao vivo.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="sim-network-mode" aria-label="Perfil de rede simulado" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none">
+              <option value="online">Online (API JSONPlaceholder real)</option>
+              <option value="slow3g">Slow 3G (Atraso de 1.5s — Testa Loading)</option>
+              <option value="offline">Offline (Sem rede — Testa Catch + Bônus Cache)</option>
+              <option value="error404">Erro HTTP 404 (Testa !response.ok)</option>
+            </select>
+            <button type="button" id="btn-sim-reload" class="rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-xs sm:text-sm font-semibold transition">
+              Recarregar GET
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grade: Aplicação Funcionando + Inspetor de Fluxo/Estado -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Coluna Esquerda: Aplicação Lista de Compras -->
+        <div class="lg:col-span-7 rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-slate-900">Lista de Compras</h3>
+            <p class="text-sm text-slate-500">Orçamento disponível: <strong class="text-slate-800">R$ 100,00</strong></p>
+          </div>
+
+          <!-- Formulário fiel ao contrato do gabarito -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
+            <input type="text" id="demo-nome" placeholder="Nome do item (ex: Arroz)" autocomplete="off" class="sm:col-span-5 rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none" />
+            <input type="number" id="demo-preco" placeholder="Preço (ex: 25.50)" step="0.01" min="0.01" class="sm:col-span-3 rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none" />
+            <input type="number" id="demo-quantidade" placeholder="Qtd" value="1" min="1" step="1" class="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none" />
+            <input type="text" id="demo-categoria" placeholder="Categoria (opcional, ex: Mercearia)" autocomplete="off" class="sm:col-span-8 rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none" />
+            <button type="button" id="demo-btn-adicionar" class="sm:col-span-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 transition">
+              Adicionar
+            </button>
+          </div>
+
+          <!-- Mensagem de Status / Erro / Loading -->
+          <p id="demo-mensagem" aria-live="polite" class="min-h-[1.5rem] text-sm font-medium text-rose-600 mb-3"></p>
+
+          <!-- Resumo Orçamentário -->
+          <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-center text-sm mb-3">
+            <div><span class="block text-xs text-slate-500">Itens</span><strong id="demo-qtd-itens" class="text-slate-900">0</strong></div>
+            <div><span class="block text-xs text-slate-500">Total</span><strong id="demo-total" class="text-slate-900">R$ 0.00</strong></div>
+            <div><span class="block text-xs text-slate-500">Saldo</span><strong id="demo-saldo" class="text-slate-900">R$ 100.00</strong></div>
+          </div>
+
+          <!-- Desconto Progressivo -->
+          <p id="demo-desconto" aria-live="polite" class="min-h-[1.25rem] text-center text-sm font-semibold text-emerald-700 mb-2"></p>
+
+          <!-- Status do Orçamento -->
+          <p id="demo-status-orcamento" class="text-center rounded-xl py-2 px-3 text-sm font-semibold bg-emerald-100 text-emerald-800 mb-4 transition-colors">
+            Dentro do orçamento
+          </p>
+
+          <!-- Lista Renderizada com createElement + textContent -->
+          <ul id="demo-lista" class="space-y-2 mb-4"></ul>
+
+          <!-- Ações -->
+          <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+            <button type="button" id="demo-btn-xss" class="rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-2 text-xs font-semibold transition">
+              Preencher Teste XSS
+            </button>
+            <div class="flex gap-2">
+              <button type="button" id="demo-btn-desfazer" class="rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2 text-xs sm:text-sm font-semibold transition">
+                Desfazer último
+              </button>
+              <button type="button" id="demo-btn-limpar" class="rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 px-3.5 py-2 text-xs sm:text-sm font-semibold transition">
+                Limpar tudo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Inspetor de Execução (Log Assíncrono) -->
+        <div class="lg:col-span-5 rounded-2xl bg-slate-900 text-slate-100 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Inspetor de Execução (Event Loop &amp; Estado)</h3>
+              <p class="text-xs text-slate-400">Acompanhe as chamadas assíncronas e a hidratação das classes</p>
+            </div>
+            <button type="button" id="btn-clear-log" class="text-xs text-slate-400 hover:text-white underline">Limpar</button>
+          </div>
+          <div id="execution-log" class="flex-1 space-y-2 font-mono text-xs overflow-y-auto max-h-[420px] pr-1">
+            <!-- Logs adicionados via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEÇÃO 4: CHECKLIST INTERATIVO DE VALIDAÇÃO                          -->
+    <!-- =================================================================== -->
+    <section id="sec-checklist" class="section-panel hidden space-y-6">
+      <div class="rounded-2xl bg-white p-6 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Checklist de Testes Obrigatórios (DevTools — F12)</h2>
+            <p class="text-sm text-slate-600 mt-1">Marque cada cenário conforme validar a entrega no navegador com servidor HTTP local.</p>
+          </div>
+          <div class="text-right">
+            <span id="checklist-counter" class="text-sm font-bold text-blue-700">0 / 8 concluídos</span>
+            <div class="w-44 h-2.5 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+              <div id="checklist-bar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="checklist-items" class="space-y-3">
+          <!-- Itens renderizados via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-500">
+    Material didático interativo — Disciplina de Desenvolvimento Web • JavaScript Moderno (ES6+), ES Modules e APIs REST.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT PRINCIPAL DA PÁGINA INTERATIVA                                 -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. UTILITÁRIOS DE UI (Toast e Cópia segura com execCommand)
+    // =========================================================================
+    const toastEl = document.querySelector("#toast");
+    const toastMsgEl = document.querySelector("#toast-msg");
+    let toastTimer = null;
+
+    function showToast(message) {
+      toastMsgEl.textContent = message;
+      toastEl.classList.remove("hidden");
+      toastEl.classList.add("flex");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+        toastEl.classList.remove("flex");
+      }, 2500);
+    }
+
+    function copyTextFallback(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Código copiado para a área de transferência!");
+      } catch (err) {
+        showToast("Não foi possível copiar automaticamente.");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 2. NAVEGAÇÃO ENTRE SEÇÕES
+    // =========================================================================
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const sectionPanels = document.querySelectorAll(".section-panel");
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.section;
+
+        navButtons.forEach((b) => {
+          const isActive = b.dataset.section === target;
+          b.className = isActive
+            ? "nav-btn rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-blue-600 text-white shadow-sm"
+            : "nav-btn rounded-xl px-4 py-2.5 text-sm font-semibold transition-all bg-white/10 text-slate-200 hover:bg-white/20";
+        });
+
+        sectionPanels.forEach((panel) => {
+          panel.classList.toggle("hidden", panel.id !== `sec-${target}`);
+        });
+      });
+    });
+
+    // =========================================================================
+    // 3. SEÇÃO 1: ARQUITETURA E LABORATÓRIO VALOR VS. REFERÊNCIA
+    // =========================================================================
+    const architectureData = [
+      {
+        id: "index.html",
+        role: "Estrutura & Contrato",
+        badge: "HTML5",
+        color: "bg-orange-100 text-orange-800",
+        responsibilities: [
+          "Carrega o ponto de entrada com <script type=\"module\" src=\"./main.js\">.",
+          "Mantém todos os IDs do laboratório anterior (#nome, #preco, #quantidade, #lista, #mensagem, etc.).",
+          "Inclui o novo campo opcional #categoria para exercitar objetos aninhados, ?. e ??."
+        ],
+        avoid: "Scripts inline (onclick) ou lógica de negócio misturada à marcação."
+      },
+      {
+        id: "models.js",
+        role: "Camada de Domínio",
+        badge: "Classes ES6",
+        color: "bg-indigo-100 text-indigo-800",
+        responsibilities: [
+          "Exporta ItemCompra (desestruturação, ?. e ?? para valores padrão, calcularSubtotal() e formatarTexto()).",
+          "Exporta ControleOrcamento (limite R$ 100,00, saldo, estouro e desconto de 10% acima de R$ 150,00).",
+          "Implementa toJSON() para manter o formato aninhado detalhes.categoria ao serializar."
+        ],
+        avoid: "Chamadas fetch, acesso ao localStorage ou qualquer manipulação de document/DOM."
+      },
+      {
+        id: "api.js",
+        role: "Comunicação HTTP",
+        badge: "Fetch REST",
+        color: "bg-blue-100 text-blue-800",
+        responsibilities: [
+          "Exporta ComprasApi encapsulando BASE_URL, cabeçalhos e verbos HTTP (GET e POST).",
+          "Valida obrigatoriamente if (!response.ok) lançando Error com o código HTTP (4xx/5xx).",
+          "Converte respostas com response.json() e serializa envios com JSON.stringify()."
+        ],
+        avoid: "Manipulação do DOM ou regras de cálculo de orçamento."
+      },
+      {
+        id: "storage.js",
+        role: "Cache Offline (Bônus)",
+        badge: "Web Storage",
+        color: "bg-emerald-100 text-emerald-800",
+        responsibilities: [
+          "Reaproveita a lógica do laboratório anterior em um módulo ES isolado.",
+          "Lê e grava no localStorage com try/catch e validação Array.isArray().",
+          "Serve de fallback offline quando a chamada à API falha."
+        ],
+        avoid: "Referências a elementos de tela ou chamadas de rede."
+      },
+      {
+        id: "main.js",
+        role: "Orquestração & DOM",
+        badge: "Controller",
+        color: "bg-purple-100 text-purple-800",
+        responsibilities: [
+          "Importa models.js, api.js e storage.js e mantém o estado local let itens = [].",
+          "Atualiza o estado de forma imutável (Spread ... ao adicionar e .slice(0, -1) ao desfazer).",
+          "Renderiza de forma segura com createElement + textContent (zero innerHTML para dados externos).",
+          "Gerencia os 4 estados da UI: carregando, sucesso, lista vazia e erro."
+        ],
+        avoid: "Detalhes de cabeçalhos HTTP ou fórmulas de desconto espalhadas em eventos."
+      }
+    ];
+
+    let selectedArchId = "models.js";
+    const archCardsEl = document.querySelector("#arch-cards");
+    const archDetailEl = document.querySelector("#arch-detail");
+
+    function renderArchitecture() {
+      archCardsEl.textContent = "";
+      architectureData.forEach((mod) => {
+        const isSelected = mod.id === selectedArchId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `text-left rounded-xl p-4 border transition-all ${
+          isSelected
+            ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
+            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+        }`;
+
+        const badge = document.createElement("span");
+        badge.className = `inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${mod.color} mb-2`;
+        badge.textContent = mod.badge;
+
+        const title = document.createElement("div");
+        title.className = "font-mono text-sm font-bold text-slate-900";
+        title.textContent = mod.id;
+
+        const role = document.createElement("div");
+        role.className = "text-xs text-slate-600 mt-0.5";
+        role.textContent = mod.role;
+
+        btn.append(badge, title, role);
+        btn.addEventListener("click", () => {
+          selectedArchId = mod.id;
+          renderArchitecture();
+        });
+        archCardsEl.appendChild(btn);
+      });
+
+      const current = architectureData.find((m) => m.id === selectedArchId);
+      archDetailEl.textContent = "";
+
+      const header = document.createElement("div");
+      header.className = "flex flex-wrap items-center justify-between gap-2 mb-3";
+      const hTitle = document.createElement("h3");
+      hTitle.className = "text-base font-bold text-slate-900 font-mono";
+      hTitle.textContent = `${current.id} — ${current.role}`;
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "text-xs font-semibold text-blue-600 hover:underline";
+      jumpBtn.textContent = "Ver código comentado →";
+      jumpBtn.addEventListener("click", () => {
+        selectedFileKey = current.id;
+        renderCodeSection();
+        document.querySelector('[data-section="codigo"]').click();
+      });
+      header.append(hTitle, jumpBtn);
+
+      const ul = document.createElement("ul");
+      ul.className = "list-disc list-inside space-y-1.5 text-sm text-slate-700 mb-4";
+      current.responsibilities.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+
+      const avoidBox = document.createElement("div");
+      avoidBox.className = "rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm text-rose-900";
+      const avoidStrong = document.createElement("strong");
+      avoidStrong.textContent = "O que NÃO deve conter: ";
+      avoidBox.append(avoidStrong, document.createTextNode(current.avoid));
+
+      archDetailEl.append(header, ul, avoidBox);
+    }
+
+    // Simulador Valor vs. Referência
+    const memoryOutputEl = document.querySelector("#memory-output");
+    function runMemoryTest(type) {
+      const itemBase = {
+        id: 1,
+        nome: "Café Torrado",
+        detalhes: { categoria: "Mercearia" }
+      };
+
+      let copia;
+      let label;
+      if (type === "ref") {
+        copia = itemBase;
+        label = "const copia = itemBase; // Mesma referência na memória";
+      } else if (type === "shallow") {
+        copia = { ...itemBase };
+        label = "const copia = { ...itemBase }; // Cópia rasa: subobjeto 'detalhes' ainda é compartilhado!";
+      } else {
+        copia = structuredClone(itemBase);
+        label = "const copia = structuredClone(itemBase); // Cópia profunda: 100% independente!";
+      }
+
+      copia.detalhes.categoria = "Limpeza";
+      const mutou = itemBase.detalhes.categoria === "Limpeza";
+
+      memoryOutputEl.textContent =
+        `${label}\n` +
+        `copia.detalhes.categoria = "Limpeza";\n\n` +
+        `// Resultado:\n` +
+        `itemBase.detalhes.categoria  => "${itemBase.detalhes.categoria}" ${mutou ? "❌ MUTAÇÃO COLATERAL!" : "✅ ORIGINAL PRESERVADO!"}\n` +
+        `copia.detalhes.categoria     => "${copia.detalhes.categoria}"`;
+    }
+
+    document.querySelector("#btn-test-ref").addEventListener("click", () => runMemoryTest("ref"));
+    document.querySelector("#btn-test-shallow").addEventListener("click", () => runMemoryTest("shallow"));
+    document.querySelector("#btn-test-deep").addEventListener("click", () => runMemoryTest("deep"));
+
+    // =========================================================================
+    // 4. SEÇÃO 2: CÓDIGO COMENTADO ARQUIVO POR ARQUIVO
+    // =========================================================================
+    const codeFiles = {
+      "index.html": {
+        code: `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista de Compras</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="./main.js"><\/script>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Lista de Compras</h1>
+      <p class="subtitulo">Orçamento disponível: <strong>R$ 100,00</strong></p>
+    </header>
+
+    <section class="formulario" aria-label="Adicionar item">
+      <input type="text" id="nome" placeholder="Nome do item (ex: Arroz)" autocomplete="off">
+      <input type="number" id="preco" placeholder="Preço (ex: 25.50)" step="0.01" min="0.01">
+      <input type="number" id="quantidade" placeholder="Qtd" value="1" min="1" step="1">
+      <input type="text" id="categoria" placeholder="Categoria (opcional)" autocomplete="off">
+      <button type="button" id="btn-adicionar" class="btn-adicionar">Adicionar</button>
+    </section>
+
+    <p id="mensagem" class="mensagem" aria-live="polite"></p>
+
+    <section class="resumo" aria-label="Resumo da compra">
+      <div>Itens: <strong id="qtd-itens">0</strong></div>
+      <div>Total: <strong id="total">R$ 0.00</strong></div>
+      <div>Saldo: <strong id="saldo">R$ 100.00</strong></div>
+    </section>
+
+    <p id="desconto" class="desconto" aria-live="polite"></p>
+    <p id="status-orcamento" class="status">Dentro do orçamento</p>
+    <ul id="lista" class="lista"></ul>
+
+    <div class="acoes">
+      <button type="button" id="btn-desfazer" class="btn-secundario">Desfazer último</button>
+      <button type="button" id="btn-limpar" class="btn-secundario">Limpar tudo</button>
+    </div>
+  </main>
+</body>
+</html>`,
+        annotations: [
+          {
+            title: "Ativação de ES Modules",
+            lines: [8, 8],
+            text: "type=\"module\" ativa import/export nativo, modo estrito automático e escopo isolado por arquivo. Exige servidor HTTP local por causa da política de CORS."
+          },
+          {
+            title: "Novo campo opcional #categoria",
+            lines: [21, 21],
+            text: "Adicionado sem 'required' propositalmente: quando fica vazio, envia detalhes: null no payload, exercitando Optional Chaining (?.) e Nullish Coalescing (??)."
+          },
+          {
+            title: "Contrato de seletores preservado",
+            lines: [25, 39],
+            text: "Todos os IDs do laboratório anterior permanecem intactos, permitindo reaproveitar o style.css e a acessibilidade (aria-live=\"polite\")."
+          }
+        ]
+      },
+      "models.js": {
+        code: `export class ItemCompra {
+  constructor({ id, nome, title, preco, quantidade, detalhes } = {}) {
+    this.id = id ?? Date.now();
+    this.nome = nome ?? title ?? "Item sem nome";
+    this.preco = Number(preco ?? 10);
+    this.quantidade = Number(quantidade ?? 1);
+    this.categoria = detalhes?.categoria ?? "Geral";
+  }
+
+  calcularSubtotal() {
+    return this.preco * this.quantidade;
+  }
+
+  formatarTexto() {
+    return \`\${this.nome} [\${this.categoria}] (\${this.quantidade}x R$ \${this.preco.toFixed(2)}) — Subtotal: R$ \${this.calcularSubtotal().toFixed(2)}\`;
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      nome: this.nome,
+      preco: this.preco,
+      quantidade: this.quantidade,
+      detalhes: { categoria: this.categoria }
+    };
+  }
+}
+
+export class ControleOrcamento {
+  constructor(limite = 100, limiteDesconto = 150, percentualDesconto = 0.1) {
+    this.limite = limite;
+    this.limiteDesconto = limiteDesconto;
+    this.percentualDesconto = percentualDesconto;
+  }
+
+  calcularResumo(itens) {
+    const total = itens.reduce(
+      (acumulador, item) => acumulador + item.calcularSubtotal(),
+      0
+    );
+    const saldo = this.limite - total;
+    const estourado = total > this.limite;
+    const valorComDesconto =
+      total > this.limiteDesconto
+        ? total * (1 - this.percentualDesconto)
+        : null;
+
+    return {
+      quantidadeTotal: itens.length,
+      total,
+      saldo,
+      estourado,
+      valorComDesconto
+    };
+  }
+}`,
+        annotations: [
+          {
+            title: "Desestruturação + ?. e ??",
+            lines: [2, 8],
+            text: "Desestrutura o objeto recebido no construtor. Usa ?? (Nullish Coalescing) para aplicar fallbacks apenas quando o valor for null ou undefined, e detalhes?.categoria para evitar TypeError quando detalhes for null."
+          },
+          {
+            title: "Template Literals sem HTML",
+            lines: [14, 16],
+            text: "Monta a string de exibição de forma legível sem embutir tags HTML, garantindo que main.js possa inseri-la via textContent (proteção contra XSS)."
+          },
+          {
+            title: "Método toJSON() para re-hidratação",
+            lines: [18, 26],
+            text: "Quando JSON.stringify(itens) roda no bônus storage.js, o JavaScript chama toJSON() automaticamente, preservando a estrutura detalhes.categoria para o próximo new ItemCompra()."
+          },
+          {
+            title: "Encapsulamento das regras de orçamento",
+            lines: [29, 55],
+            text: "Isola limite (R$ 100), desconto progressivo (10% acima de R$ 150) e cálculo de saldo usando reduce(), mantendo o domínio independente da interface."
+          }
+        ]
+      },
+      "api.js": {
+        code: `// Para usar json-server local, altere para: "http://localhost:3000/itens"
+const BASE_URL = "https://jsonplaceholder.typicode.com/posts";
+
+export class ComprasApi {
+  constructor(baseUrl = BASE_URL) {
+    this.baseUrl = baseUrl;
+  }
+
+  async listar(limite = 5) {
+    const response = await fetch(this.baseUrl);
+
+    if (!response.ok) {
+      throw new Error(\`Falha ao carregar lista (HTTP \${response.status})\`);
+    }
+
+    const dados = await response.json();
+    return Array.isArray(dados) ? dados.slice(0, limite) : [];
+  }
+
+  async criar(payload) {
+    const response = await fetch(this.baseUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      throw new Error(\`Falha ao salvar item (HTTP \${response.status})\`);
+    }
+
+    return response.json();
+  }
+}`,
+        annotations: [
+          {
+            title: "Checagem obrigatória de response.ok",
+            lines: [12, 14],
+            text: "A fetch API NÃO rejeita a Promise em erros HTTP 404 ou 500 — ela só rejeita em falhas de rede. Sem if (!response.ok), o bloco catch no main.js nunca seria acionado."
+          },
+          {
+            title: "Requisição POST com JSON",
+            lines: [20, 25],
+            text: "Define method: 'POST', informa ao servidor o formato via Content-Type: application/json e converte o objeto JS em string JSON com JSON.stringify()."
+          },
+          {
+            title: "Baixo acoplamento",
+            lines: [4, 7],
+            text: "Receber baseUrl por parâmetro com valor padrão facilita trocar o endpoint (ex.: JSONPlaceholder → json-server ou back-end real) sem alterar o restante da aplicação."
+          }
+        ]
+      },
+      "storage.js": {
+        code: `const CHAVE_STORAGE = "lista_compras_itens";
+
+export function carregarItensCache() {
+  try {
+    const dadosSalvos = localStorage.getItem(CHAVE_STORAGE);
+    if (!dadosSalvos) return [];
+
+    const listaConvertida = JSON.parse(dadosSalvos);
+    return Array.isArray(listaConvertida) ? listaConvertida : [];
+  } catch (erro) {
+    console.error("Erro ao carregar cache do localStorage:", erro);
+    return [];
+  }
+}
+
+export function salvarItensCache(itens) {
+  try {
+    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(itens));
+  } catch (erro) {
+    console.error("Erro ao salvar cache no localStorage:", erro);
+  }
+}`,
+        annotations: [
+          {
+            title: "Evolução direta do Lab anterior",
+            lines: [1, 14],
+            text: "As funções carregarItens e salvarItens do laboratório de localStorage foram extraídas para um módulo dedicado, com try/catch e Array.isArray() para resiliência contra JSON corrompido."
+          },
+          {
+            title: "Named Exports",
+            lines: [3, 16],
+            text: "Exporta funções utilitárias nomeadas para que main.js possa usá-las como cache offline-first sempre que a API estiver indisponível."
+          }
+        ]
+      },
+      "main.js": {
+        code: `import { ItemCompra, ControleOrcamento } from "./models.js";
+import { ComprasApi } from "./api.js";
+import { carregarItensCache, salvarItensCache } from "./storage.js";
+
+const api = new ComprasApi();
+const orcamento = new ControleOrcamento(100, 150, 0.1);
+
+const inputNome = document.querySelector("#nome");
+const inputPreco = document.querySelector("#preco");
+const inputQuantidade = document.querySelector("#quantidade");
+const inputCategoria = document.querySelector("#categoria");
+const btnAdicionar = document.querySelector("#btn-adicionar");
+const btnDesfazer = document.querySelector("#btn-desfazer");
+const btnLimpar = document.querySelector("#btn-limpar");
+
+const mensagemEl = document.querySelector("#mensagem");
+const qtdItensEl = document.querySelector("#qtd-itens");
+const totalEl = document.querySelector("#total");
+const saldoEl = document.querySelector("#saldo");
+const descontoEl = document.querySelector("#desconto");
+const statusEl = document.querySelector("#status-orcamento");
+const listaEl = document.querySelector("#lista");
+
+let itens = [];
+
+function atualizarTela() {
+  listaEl.textContent = "";
+
+  for (const item of itens) {
+    const li = document.createElement("li");
+    li.textContent = item.formatarTexto();
+    listaEl.appendChild(li);
+  }
+
+  const resumo = orcamento.calcularResumo(itens);
+
+  qtdItensEl.textContent = resumo.quantidadeTotal;
+  totalEl.textContent = \`R$ \${resumo.total.toFixed(2)}\`;
+  saldoEl.textContent = \`R$ \${resumo.saldo.toFixed(2)}\`;
+
+  statusEl.textContent = resumo.estourado
+    ? "Orçamento estourado!"
+    : "Dentro do orçamento";
+  statusEl.classList.toggle("alerta", resumo.estourado);
+
+  descontoEl.textContent =
+    resumo.valorComDesconto !== null
+      ? \`Desconto de 10% aplicado! Valor final: R$ \${resumo.valorComDesconto.toFixed(2)}\`
+      : "";
+}
+
+async function carregarLista() {
+  mensagemEl.textContent = "Carregando lista...";
+
+  try {
+    const dadosBrutos = await api.listar();
+    itens = dadosBrutos.map((dado) => new ItemCompra(dado));
+    salvarItensCache(itens);
+
+    mensagemEl.textContent =
+      itens.length === 0 ? "Sua lista de compras está vazia." : "";
+  } catch (erro) {
+    const cache = carregarItensCache();
+    if (cache.length > 0) {
+      itens = cache.map((dado) => new ItemCompra(dado));
+      mensagemEl.textContent = \`Modo offline (\${erro.message}). Exibindo último cache salvo.\`;
+    } else {
+      mensagemEl.textContent = \`Erro ao carregar dados: \${erro.message}\`;
+    }
+  } finally {
+    atualizarTela();
+  }
+}
+
+btnAdicionar.addEventListener("click", async () => {
+  const nome = inputNome.value.trim();
+  const preco = Number(inputPreco.value);
+  const quantidade = Number(inputQuantidade.value);
+  const categoriaValor = inputCategoria.value.trim();
+
+  if (nome === "") {
+    mensagemEl.textContent = "Informe o nome do item.";
+    inputNome.focus();
+    return;
+  }
+  if (Number.isNaN(preco) || preco <= 0) {
+    mensagemEl.textContent = "Informe um preço válido maior que zero.";
+    inputPreco.focus();
+    return;
+  }
+  if (Number.isNaN(quantidade) || quantidade < 1) {
+    mensagemEl.textContent = "A quantidade deve ser no mínimo 1.";
+    inputQuantidade.focus();
+    return;
+  }
+
+  const payload = {
+    nome,
+    preco,
+    quantidade,
+    detalhes: categoriaValor ? { categoria: categoriaValor } : null
+  };
+
+  btnAdicionar.disabled = true;
+  mensagemEl.textContent = "Salvando item...";
+
+  try {
+    const itemCriado = await api.criar(payload);
+    itens = [...itens, new ItemCompra(itemCriado)];
+    salvarItensCache(itens);
+
+    inputNome.value = "";
+    inputPreco.value = "";
+    inputQuantidade.value = "1";
+    inputCategoria.value = "";
+    mensagemEl.textContent = "";
+    inputNome.focus();
+    atualizarTela();
+  } catch (erro) {
+    mensagemEl.textContent = \`Erro ao salvar item: \${erro.message}\`;
+  } finally {
+    btnAdicionar.disabled = false;
+  }
+});
+
+btnDesfazer.addEventListener("click", () => {
+  if (itens.length === 0) {
+    mensagemEl.textContent = "A lista já está vazia.";
+    return;
+  }
+  itens = itens.slice(0, -1);
+  salvarItensCache(itens);
+  mensagemEl.textContent =
+    itens.length === 0 ? "Sua lista de compras está vazia." : "";
+  atualizarTela();
+});
+
+btnLimpar.addEventListener("click", () => {
+  itens = [];
+  salvarItensCache(itens);
+  mensagemEl.textContent = "Sua lista de compras está vazia.";
+  atualizarTela();
+});
+
+carregarLista();`,
+        annotations: [
+          {
+            title: "Importações ES Modules com .js",
+            lines: [1, 3],
+            text: "No navegador sem bundler, a extensão .js é obrigatória em todos os caminhos relativos."
+          },
+          {
+            title: "Renderização segura (Sem XSS)",
+            lines: [26, 33],
+            text: "Limpa a lista com textContent = '' e insere cada item com createElement('li') + textContent, impedindo execução de tags maliciosas vindas do usuário ou da API."
+          },
+          {
+            title: "Hidratação + Fallback Offline",
+            lines: [52, 73],
+            text: "JSON não guarda métodos de classe. Por isso, tanto o retorno da API quanto o cache do localStorage passam por new ItemCompra(dado). O bloco finally garante a renderização em qualquer cenário."
+          },
+          {
+            title: "Objeto aninhado + Spread (...)",
+            lines: [97, 110],
+            text: "Envia detalhes: null quando categoria está vazia. Ao receber sucesso do POST, cria um novo array com [...itens, new ItemCompra(itemCriado)] sem mutar o anterior."
+          },
+          {
+            title: "Remoção imutável com slice()",
+            lines: [126, 136],
+            text: "Substitui o antigo itens.pop() (mutável) por itens.slice(0, -1), gerando um novo array sem o último elemento."
+          }
+        ]
+      }
+    };
+
+    let selectedFileKey = "models.js";
+    let highlightedRange = null;
+
+    const fileTabsEl = document.querySelector("#file-tabs");
+    const codeContainerEl = document.querySelector("#code-container");
+    const currentFilenameEl = document.querySelector("#current-filename");
+    const annotationsContainerEl = document.querySelector("#annotations-container");
+    const btnClearHighlight = document.querySelector("#btn-clear-highlight");
+
+    function renderCodeSection() {
+      // Renderiza abas dos arquivos
+      fileTabsEl.textContent = "";
+      Object.keys(codeFiles).forEach((key) => {
+        const isActive = key === selectedFileKey;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `rounded-xl px-3.5 py-2 font-mono text-xs font-semibold transition ${
+          isActive
+            ? "bg-blue-600 text-white shadow-sm"
+            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+        }`;
+        btn.textContent = key;
+        btn.addEventListener("click", () => {
+          selectedFileKey = key;
+          highlightedRange = null;
+          renderCodeSection();
+        });
+        fileTabsEl.appendChild(btn);
+      });
+
+      const fileData = codeFiles[selectedFileKey];
+      currentFilenameEl.textContent = selectedFileKey;
+      btnClearHighlight.classList.toggle("hidden", !highlightedRange);
+
+      // Renderiza linhas de código com numeração
+      codeContainerEl.textContent = "";
+      const lines = fileData.code.split("\n");
+      lines.forEach((lineText, idx) => {
+        const lineNum = idx + 1;
+        const isHighlighted =
+          highlightedRange &&
+          lineNum >= highlightedRange[0] &&
+          lineNum <= highlightedRange[1];
+
+        const row = document.createElement("div");
+        row.className = `flex px-2 rounded ${
+          isHighlighted ? "bg-blue-500/25 border-l-2 border-blue-400" : "hover:bg-white/5"
+        }`;
+        if (isHighlighted && lineNum === highlightedRange[0]) {
+          row.id = "highlighted-anchor";
+        }
+
+        const numSpan = document.createElement("span");
+        numSpan.className = "w-9 shrink-0 select-none text-right pr-4 text-slate-500";
+        numSpan.textContent = String(lineNum);
+
+        const codeSpan = document.createElement("span");
+        codeSpan.className = "whitespace-pre";
+        codeSpan.textContent = lineText || " ";
+
+        row.append(numSpan, codeSpan);
+        codeContainerEl.appendChild(row);
+      });
+
+      // Renderiza comentários didáticos
+      annotationsContainerEl.textContent = "";
+      fileData.annotations.forEach((note) => {
+        const isSelected =
+          highlightedRange &&
+          highlightedRange[0] === note.lines[0] &&
+          highlightedRange[1] === note.lines[1];
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `w-full text-left rounded-xl p-4 border transition-all ${
+          isSelected
+            ? "border-blue-600 bg-blue-50 ring-2 ring-blue-500/20"
+            : "border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300"
+        }`;
+
+        const top = document.createElement("div");
+        top.className = "flex items-center justify-between gap-2 mb-1.5";
+
+        const title = document.createElement("span");
+        title.className = "text-sm font-bold text-slate-900";
+        title.textContent = note.title;
+
+        const badge = document.createElement("span");
+        badge.className = "shrink-0 rounded-md bg-slate-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700";
+        badge.textContent =
+          note.lines[0] === note.lines[1]
+            ? `L${note.lines[0]}`
+            : `L${note.lines[0]}–${note.lines[1]}`;
+
+        top.append(title, badge);
+
+        const desc = document.createElement("p");
+        desc.className = "text-xs sm:text-sm text-slate-600 leading-relaxed";
+        desc.textContent = note.text;
+
+        card.append(top, desc);
+        card.addEventListener("click", () => {
+          highlightedRange = note.lines;
+          renderCodeSection();
+          const anchor = document.querySelector("#highlighted-anchor");
+          if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        annotationsContainerEl.appendChild(card);
+      });
+    }
+
+    document.querySelector("#btn-copy-code").addEventListener("click", () => {
+      copyTextFallback(codeFiles[selectedFileKey].code);
+    });
+
+    btnClearHighlight.addEventListener("click", () => {
+      highlightedRange = null;
+      renderCodeSection();
+    });
+
+    // =========================================================================
+    // 5. SEÇÃO 3: DEMONSTRAÇÃO INTERATIVA (MESMAS CLASSES DO GABARITO)
+    // =========================================================================
+    class ItemCompra {
+      constructor({ id, nome, title, preco, quantidade, detalhes } = {}) {
+        this.id = id ?? Date.now();
+        this.nome = nome ?? title ?? "Item sem nome";
+        this.preco = Number(preco ?? 10);
+        this.quantidade = Number(quantidade ?? 1);
+        this.categoria = detalhes?.categoria ?? "Geral";
+      }
+      calcularSubtotal() {
+        return this.preco * this.quantidade;
+      }
+      formatarTexto() {
+        return `${this.nome} [${this.categoria}] (${this.quantidade}x R$ ${this.preco.toFixed(2)}) — Subtotal: R$ ${this.calcularSubtotal().toFixed(2)}`;
+      }
+      toJSON() {
+        return {
+          id: this.id,
+          nome: this.nome,
+          preco: this.preco,
+          quantidade: this.quantidade,
+          detalhes: { categoria: this.categoria }
+        };
+      }
+    }
+
+    class ControleOrcamento {
+      constructor(limite = 100, limiteDesconto = 150, percentualDesconto = 0.1) {
+        this.limite = limite;
+        this.limiteDesconto = limiteDesconto;
+        this.percentualDesconto = percentualDesconto;
+      }
+      calcularResumo(itens) {
+        const total = itens.reduce((acc, item) => acc + item.calcularSubtotal(), 0);
+        const saldo = this.limite - total;
+        const estourado = total > this.limite;
+        const valorComDesconto =
+          total > this.limiteDesconto ? total * (1 - this.percentualDesconto) : null;
+        return { quantidadeTotal: itens.length, total, saldo, estourado, valorComDesconto };
+      }
+    }
+
+    const DEMO_STORAGE_KEY = "demo_resolucao_lista_compras";
+    function salvarCacheDemo(itens) {
+      try {
+        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(itens));
+      } catch (e) {
+        // Fallback silencioso caso o navegador bloqueie storage em iframe
+      }
+    }
+    function carregarCacheDemo() {
+      try {
+        const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    const executionLogEl = document.querySelector("#execution-log");
+    function addLog(tag, message, tone = "info") {
+      const colors = {
+        info: "text-sky-300",
+        success: "text-emerald-400",
+        warn: "text-amber-300",
+        error: "text-rose-400"
+      };
+      const time = new Date().toLocaleTimeString("pt-BR");
+      const entry = document.createElement("div");
+      entry.className = "rounded-lg bg-slate-800/80 border border-slate-700/60 p-2.5";
+
+      const head = document.createElement("div");
+      head.className = "flex justify-between text-[11px] mb-1";
+      const tagSpan = document.createElement("span");
+      tagSpan.className = `font-bold ${colors[tone] || colors.info}`;
+      tagSpan.textContent = `[${tag}]`;
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "text-slate-500";
+      timeSpan.textContent = time;
+      head.append(tagSpan, timeSpan);
+
+      const body = document.createElement("div");
+      body.className = "text-slate-200 break-words";
+      body.textContent = message;
+
+      entry.append(head, body);
+      executionLogEl.prepend(entry);
+    }
+
+    document.querySelector("#btn-clear-log").addEventListener("click", () => {
+      executionLogEl.textContent = "";
+    });
+
+    const simNetworkModeEl = document.querySelector("#sim-network-mode");
+
+    class SimulatedComprasApi {
+      constructor() {
+        this.baseUrl = "https://jsonplaceholder.typicode.com/posts";
+      }
+
+      async _applyNetworkSimulation(method) {
+        const mode = simNetworkModeEl.value;
+        if (mode === "offline") {
+          addLog("NETWORK", `${method} bloqueado (Modo Offline simulado)`, "error");
+          throw new TypeError("Failed to fetch (Sem conexão com a internet)");
+        }
+        if (mode === "slow3g") {
+          addLog("NETWORK", `${method} em Slow 3G — aguardando 1.5s...`, "warn");
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        if (mode === "error404") {
+          addLog("HTTP 404", `${method} em endpoint inexistente — !response.ok disparado`, "error");
+          throw new Error("Falha na requisição (HTTP 404)");
+        }
+      }
+
+      async listar(limite = 4) {
+        await this._applyNetworkSimulation("GET");
+        addLog("FETCH GET", `Solicitando ${this.baseUrl}...`, "info");
+        const response = await fetch(this.baseUrl);
+        if (!response.ok) {
+          throw new Error(`Falha ao carregar lista (HTTP ${response.status})`);
+        }
+        const dados = await response.json();
+        return Array.isArray(dados) ? dados.slice(0, limite) : [];
+      }
+
+      async criar(payload) {
+        await this._applyNetworkSimulation("POST");
+        addLog("FETCH POST", `Payload JSON: ${JSON.stringify(payload)}`, "info");
+        const response = await fetch(this.baseUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          throw new Error(`Falha ao salvar item (HTTP ${response.status})`);
+        }
+        return response.json();
+      }
+    }
+
+    const demoApi = new SimulatedComprasApi();
+    const demoOrcamento = new ControleOrcamento(100, 150, 0.1);
+    let demoItens = [];
+
+    const dNome = document.querySelector("#demo-nome");
+    const dPreco = document.querySelector("#demo-preco");
+    const dQtd = document.querySelector("#demo-quantidade");
+    const dCat = document.querySelector("#demo-categoria");
+    const dBtnAdd = document.querySelector("#demo-btn-adicionar");
+    const dBtnDesfazer = document.querySelector("#demo-btn-desfazer");
+    const dBtnLimpar = document.querySelector("#demo-btn-limpar");
+    const dMsg = document.querySelector("#demo-mensagem");
+    const dQtdItens = document.querySelector("#demo-qtd-itens");
+    const dTotal = document.querySelector("#demo-total");
+    const dSaldo = document.querySelector("#demo-saldo");
+    const dDesconto = document.querySelector("#demo-desconto");
+    const dStatus = document.querySelector("#demo-status-orcamento");
+    const dLista = document.querySelector("#demo-lista");
+
+    function atualizarTelaDemo() {
+      dLista.textContent = "";
+      for (const item of demoItens) {
+        const li = document.createElement("li");
+        li.className = "rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800";
+        li.textContent = item.formatarTexto();
+        dLista.appendChild(li);
+      }
+
+      const resumo = demoOrcamento.calcularResumo(demoItens);
+      dQtdItens.textContent = resumo.quantidadeTotal;
+      dTotal.textContent = `R$ ${resumo.total.toFixed(2)}`;
+      dSaldo.textContent = `R$ ${resumo.saldo.toFixed(2)}`;
+
+      dStatus.textContent = resumo.estourado ? "Orçamento estourado!" : "Dentro do orçamento";
+      dStatus.className = resumo.estourado
+        ? "text-center rounded-xl py-2 px-3 text-sm font-semibold bg-rose-100 text-rose-800 mb-4 transition-colors"
+        : "text-center rounded-xl py-2 px-3 text-sm font-semibold bg-emerald-100 text-emerald-800 mb-4 transition-colors";
+
+      dDesconto.textContent =
+        resumo.valorComDesconto !== null
+          ? `Desconto de 10% aplicado! Valor final: R$ ${resumo.valorComDesconto.toFixed(2)}`
+          : "";
+    }
+
+    async function carregarListaDemo() {
+      dMsg.textContent = "Carregando lista...";
+      try {
+        const brutos = await demoApi.listar();
+        demoItens = brutos.map((d) => new ItemCompra(d));
+        salvarCacheDemo(demoItens);
+        addLog("HIDRATAÇÃO", `${demoItens.length} instâncias de ItemCompra criadas e salvas no cache.`, "success");
+        dMsg.textContent = demoItens.length === 0 ? "Sua lista de compras está vazia." : "";
+      } catch (erro) {
+        const cache = carregarCacheDemo();
+        if (cache.length > 0) {
+          demoItens = cache.map((d) => new ItemCompra(d));
+          dMsg.textContent = `Modo offline (${erro.message}). Exibindo último cache salvo.`;
+          addLog("FALLBACK CACHE", `Recuperados ${demoItens.length} itens do localStorage (storage.js).`, "warn");
+        } else {
+          dMsg.textContent = `Erro ao carregar dados: ${erro.message}`;
+          addLog("ERRO", erro.message, "error");
+        }
+      } finally {
+        atualizarTelaDemo();
+      }
+    }
+
+    dBtnAdd.addEventListener("click", async () => {
+      const nome = dNome.value.trim();
+      const preco = Number(dPreco.value);
+      const quantidade = Number(dQtd.value);
+      const categoriaValor = dCat.value.trim();
+
+      if (nome === "") {
+        dMsg.textContent = "Informe o nome do item.";
+        dNome.focus();
+        return;
+      }
+      if (Number.isNaN(preco) || preco <= 0) {
+        dMsg.textContent = "Informe um preço válido maior que zero.";
+        dPreco.focus();
+        return;
+      }
+      if (Number.isNaN(quantidade) || quantidade < 1) {
+        dMsg.textContent = "A quantidade deve ser no mínimo 1.";
+        dQtd.focus();
+        return;
+      }
+
+      const payload = {
+        nome,
+        preco,
+        quantidade,
+        detalhes: categoriaValor ? { categoria: categoriaValor } : null
+      };
+
+      dBtnAdd.disabled = true;
+      dMsg.textContent = "Salvando item...";
+
+      try {
+        const criado = await demoApi.criar(payload);
+        demoItens = [...demoItens, new ItemCompra(criado)];
+        salvarCacheDemo(demoItens);
+        addLog("IMUTABILIDADE", `Estado atualizado com Spread [...itens, novoItem]. Total: ${demoItens.length}`, "success");
+
+        dNome.value = "";
+        dPreco.value = "";
+        dQtd.value = "1";
+        dCat.value = "";
+        dMsg.textContent = "";
+        dNome.focus();
+        atualizarTelaDemo();
+      } catch (erro) {
+        dMsg.textContent = `Erro ao salvar item: ${erro.message}`;
+        addLog("ERRO POST", erro.message, "error");
+      } finally {
+        dBtnAdd.disabled = false;
+      }
+    });
+
+    dBtnDesfazer.addEventListener("click", () => {
+      if (demoItens.length === 0) {
+        dMsg.textContent = "A lista já está vazia.";
+        return;
+      }
+      demoItens = demoItens.slice(0, -1);
+      salvarCacheDemo(demoItens);
+      addLog("IMUTABILIDADE", "Último item removido via itens.slice(0, -1).", "info");
+      dMsg.textContent = demoItens.length === 0 ? "Sua lista de compras está vazia." : "";
+      atualizarTelaDemo();
+    });
+
+    dBtnLimpar.addEventListener("click", () => {
+      demoItens = [];
+      salvarCacheDemo(demoItens);
+      addLog("ESTADO", "Lista reatribuída para [] e cache sincronizado.", "info");
+      dMsg.textContent = "Sua lista de compras está vazia.";
+      atualizarTelaDemo();
+    });
+
+    document.querySelector("#demo-btn-xss").addEventListener("click", () => {
+      dNome.value = "<img src=x onerror=alert(1)>";
+      dPreco.value = "15.00";
+      dQtd.value = "1";
+      dCat.value = "Segurança";
+      showToast("Payload XSS preenchido! Clique em Adicionar para testar textContent.");
+    });
+
+    document.querySelector("#btn-sim-reload").addEventListener("click", carregarListaDemo);
+
+    // =========================================================================
+    // 6. SEÇÃO 4: CHECKLIST INTERATIVO DE VALIDAÇÃO
+    // =========================================================================
+    const checklistData = [
+      {
+        title: "Módulos ES e Servidor Local (CORS)",
+        detail: "Página executando via http://localhost (Live Server ou python3 -m http.server) sem erros de CORS ou de extensão .js ausente."
+      },
+      {
+        title: "Estado de Carregamento (Slow 3G)",
+        detail: "Na aba Network em Slow 3G, a mensagem 'Carregando lista...' é exibida em #mensagem antes da chegada dos itens."
+      },
+      {
+        title: "Tratamento de Falha de Rede (Offline)",
+        detail: "Em modo Offline, tentar adicionar um item dispara o bloco catch e exibe feedback limpo em #mensagem sem quebrar o script."
+      },
+      {
+        title: "Validação de HTTP 404 (!response.ok)",
+        detail: "Apontar api.js temporariamente para um endpoint inexistente gera erro capturado graças à verificação de response.ok."
+      },
+      {
+        title: "Categoria Opcional (?. e ??)",
+        detail: "Cadastrar um item com #categoria preenchida exibe [Categoria] e outro com #categoria vazia exibe o fallback [Geral]."
+      },
+      {
+        title: "Regras de Orçamento e Desconto",
+        detail: "Acima de R$ 100,00 aplica classe .alerta ('Orçamento estourado!'); acima de R$ 150,00 exibe o desconto de 10% em #desconto."
+      },
+      {
+        title: "Segurança contra XSS (Sem innerHTML)",
+        detail: "Cadastrar '<img src=x onerror=alert(1)>' renderiza o texto literal na <li> sem executar JavaScript."
+      },
+      {
+        title: "Console Limpo e Entrega Git",
+        detail: "Zero erros não tratados no Console (F12) e arquivos organizados em labs/labXX/ no repositório público."
+      }
+    ];
+
+    const checklistState = new Array(checklistData.length).fill(false);
+    const checklistItemsEl = document.querySelector("#checklist-items");
+    const checklistCounterEl = document.querySelector("#checklist-counter");
+    const checklistBarEl = document.querySelector("#checklist-bar");
+
+    function renderChecklist() {
+      checklistItemsEl.textContent = "";
+      let doneCount = 0;
+
+      checklistData.forEach((item, index) => {
+        const checked = checklistState[index];
+        if (checked) doneCount++;
+
+        const label = document.createElement("label");
+        label.className = `flex items-start gap-3.5 rounded-xl border p-4 cursor-pointer transition-all ${
+          checked
+            ? "border-emerald-300 bg-emerald-50/70"
+            : "border-slate-200 bg-slate-50 hover:bg-white"
+        }`;
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = checked;
+        input.className = "mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500";
+        input.addEventListener("change", () => {
+          checklistState[index] = input.checked;
+          renderChecklist();
+        });
+
+        const textWrap = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = `text-sm font-bold ${checked ? "line-through text-emerald-900" : "text-slate-900"}`;
+        title.textContent = item.title;
+
+        const detail = document.createElement("p");
+        detail.className = "text-xs sm:text-sm text-slate-600 mt-0.5";
+        detail.textContent = item.detail;
+
+        textWrap.append(title, detail);
+        label.append(input, textWrap);
+        checklistItemsEl.appendChild(label);
+      });
+
+      const pct = Math.round((doneCount / checklistData.length) * 100);
+      checklistCounterEl.textContent = `${doneCount} / ${checklistData.length} concluídos (${pct}%)`;
+      checklistBarEl.style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 7. INICIALIZAÇÃO DA PÁGINA
+    // =========================================================================
+    renderArchitecture();
+    renderCodeSection();
+    renderChecklist();
+    carregarListaDemo();
+  </script>
+</body>
+</html>
