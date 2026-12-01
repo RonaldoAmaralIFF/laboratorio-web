@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Material Didático — JavaScript Moderno (ES6+), ES Modules e APIs REST</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- Toast de Notificação (substitui alert/confirm) -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl border border-slate-700">
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Barra de Progresso de Leitura no Topo -->
+  <div class="fixed top-0 left-0 right-0 z-40 h-1 bg-slate-200">
+    <div id="reading-progress" class="h-full bg-blue-600 transition-all duration-150" style="width: 0%"></div>
+  </div>
+
+  <!-- Cabeçalho Mobile com Botão de Menu -->
+  <header class="sticky top-1 z-30 lg:hidden bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white font-mono text-xs font-bold">JS</span>
+      <span class="font-bold text-sm text-slate-900 truncate">Guia ES6+ &amp; APIs REST</span>
+    </div>
+    <button type="button" id="btn-mobile-menu" aria-label="Abrir sumário" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+      Sumário
+    </button>
+  </header>
+
+  <!-- Drawer Mobile do Sumário -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+    <div id="mobile-backdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <aside class="relative w-72 max-w-[85vw] h-full bg-white p-5 overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+        <span class="font-bold text-slate-900 text-sm">Sumário do Material</span>
+        <button type="button" id="btn-close-mobile" class="rounded-lg px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700">Fechar</button>
+      </div>
+      <nav id="mobile-nav" class="space-y-1 text-sm"></nav>
+    </aside>
+  </div>
+
+  <!-- Layout Principal: Sidebar Fixa (Desktop) + Conteúdo -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Sidebar Desktop -->
+      <aside class="hidden lg:block lg:col-span-3 sticky top-8 rounded-2xl bg-white border border-slate-200 p-5 shadow-sm max-h-[calc(100vh-4rem)] overflow-y-auto">
+        <div class="flex items-center gap-2.5 mb-4 pb-4 border-b border-slate-200">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-mono text-sm font-bold shadow-sm">ES6+</span>
+          <div>
+            <div class="text-sm font-extrabold text-slate-900 leading-tight">JavaScript Moderno</div>
+            <div class="text-xs text-slate-500">Material de Referência</div>
+          </div>
+        </div>
+        <nav id="desktop-nav" class="space-y-1 text-sm" aria-label="Sumário da aula"></nav>
+        <div class="mt-6 pt-4 border-t border-slate-200">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Carga Horária</p>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 space-y-1">
+            <div><strong class="text-slate-800">4 horas</strong> (240 min)</div>
+            <div>5 Blocos + Prática Integrada</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Coluna de Conteúdo Didático -->
+      <main class="lg:col-span-9 space-y-10 min-w-0">
+
+        <!-- =============================================================== -->
+        <!-- CAPA / INTRODUÇÃO                                               -->
+        <!-- =============================================================== -->
+        <section id="introducao" class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white p-6 sm:p-10 shadow-md border border-slate-800">
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span class="rounded-full bg-blue-500/20 border border-blue-400/30 px-3 py-1 text-xs font-semibold text-blue-200">
+              Desenvolvimento Web • Material Didático
+            </span>
+            <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-300">
+              Referência Completa da Aula
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            JavaScript Moderno (ES6+), Modularização e Consumo de APIs REST
+          </h1>
+          <p class="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+            Este guia acompanha o roteiro de aula de 4 horas e explica, com profundidade conceitual e exemplos executáveis, a transição de scripts monolíticos imperativos para aplicações front-end modulares, imutáveis, seguras contra XSS e integradas a servidores REST.
+          </p>
+
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+              <div class="text-xs font-bold text-blue-300 uppercase">Bloco 1</div>
+              <div class="text-sm font-semibold mt-1">Memória &amp; ES6+</div>
+              <div class="text-xs text-slate-300 mt-0.5">Referência, <code class="font-mono">...</code>, <code class="font-mono">structuredClone</code>, <code class="font-mono">?.</code>, <code class="font-mono">??</code></div>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+              <div class="text-xs font-bold text-indigo-300 uppercase">Bloco 2</div>
+              <div class="text-sm font-semibold mt-1">Classes &amp; Módulos</div>
+              <div class="text-xs text-slate-300 mt-0.5"><code class="font-mono">class</code>, protótipos, <code class="font-mono">import/export</code>, CORS</div>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+              <div class="text-xs font-bold text-sky-300 uppercase">Bloco 3</div>
+              <div class="text-sm font-semibold mt-1">Assincronismo &amp; APIs</div>
+              <div class="text-xs text-slate-300 mt-0.5">Event Loop, <code class="font-mono">async/await</code>, <code class="font-mono">fetch</code>, <code class="font-mono">response.ok</code></div>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+              <div class="text-xs font-bold text-emerald-300 uppercase">Bloco 4</div>
+              <div class="text-sm font-semibold mt-1">Arquitetura &amp; UI</div>
+              <div class="text-xs text-slate-300 mt-0.5">DOM sem XSS, estados de UI, cache offline</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- BLOCO 1: MEMÓRIA E SINTAXE ES6+                                 -->
+        <!-- =============================================================== -->
+        <article id="bloco-1" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-blue-100 text-blue-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Bloco 1 • 50 min</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">1. Memória (Valor vs. Referência) e Sintaxe Moderna (ES6+)</h2>
+            <p class="text-sm text-slate-600 mt-1">Entendendo como o JavaScript armazena dados na memória e como ler, extrair e formatar estruturas complexas com segurança.</p>
+          </div>
+
+          <!-- 1.1 Valor vs. Referência -->
+          <section id="valor-referencia" class="space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">1.1 Valor vs. Referência: Por que <code class="font-mono text-blue-600">=</code> causa bugs silenciosos?</h3>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Em JavaScript, os tipos de dados são divididos em duas categorias fundamentais quanto à forma como são copiados durante uma atribuição (<code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">=</code>):
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4">
+                <h4 class="font-bold text-emerald-900 text-sm mb-1.5">Tipos Primitivos (Cópia por Valor)</h4>
+                <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">
+                  <code class="font-mono">string</code>, <code class="font-mono">number</code>, <code class="font-mono">boolean</code>, <code class="font-mono">null</code>, <code class="font-mono">undefined</code>, <code class="font-mono">symbol</code> e <code class="font-mono">bigint</code>. Ao atribuir <code class="font-mono">let b = a</code>, o valor é duplicado de forma independente.
+                </p>
+              </div>
+              <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-4">
+                <h4 class="font-bold text-rose-900 text-sm mb-1.5">Objetos e Arrays (Cópia por Referência)</h4>
+                <p class="text-xs sm:text-sm text-rose-800 leading-relaxed">
+                  <code class="font-mono">Object</code>, <code class="font-mono">Array</code>, <code class="font-mono">Function</code>, <code class="font-mono">Date</code>. A variável guarda apenas um <strong>endereço (ponteiro)</strong> na memória. Fazer <code class="font-mono">const b = a</code> faz ambas apontarem para o <strong>mesmo objeto</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Comparação Shallow vs Deep -->
+            <h4 class="text-base font-bold text-slate-900 pt-2">Cópia Rasa (Spread <code class="font-mono text-blue-600">...</code>) vs. Cópia Profunda (<code class="font-mono text-blue-600">structuredClone()</code>)</h4>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              O operador <strong>Spread (<code class="font-mono">...</code>)</strong> cria um novo objeto/array no <strong>primeiro nível</strong>, mas se houver objetos aninhados (como <code class="font-mono">company: { name: "TechCorp" }</code>), esses subobjetos continuam compartilhando a mesma referência! Para clonar todos os níveis de forma nativa, utilizamos <code class="font-mono font-semibold text-blue-700">structuredClone()</code>.
+            </p>
+
+            <!-- Bloco de Código Copiável -->
+            <div class="code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300 border-b border-slate-800">
+                <span class="font-mono">exemplo_memoria.js</span>
+                <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-200 transition">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs sm:text-sm font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>const colaboradorOriginal = {
+  id: 1,
+  name: "Ana Souza",
+  company: { name: "TechCorp" }
+};
+
+// 1. Referência: muta o original!
+const ref = colaboradorOriginal;
+ref.name = "Carlos Lima";
+console.log(colaboradorOriginal.name); // "Carlos Lima" ❌
+
+// 2. Cópia Rasa (Shallow Copy): protege o 1º nível, mas NÃO o aninhado!
+const rasa = { ...colaboradorOriginal };
+rasa.name = "Beatriz";
+rasa.company.name = "OutraEmpresa";
+console.log(colaboradorOriginal.company.name); // "OutraEmpresa" ❌
+
+// 3. Cópia Profunda (Deep Copy): isola todos os níveis!
+const profunda = structuredClone(colaboradorOriginal);
+profunda.company.name = "NovaCorp";
+console.log(colaboradorOriginal.company.name); // Permanece intacto ✅</code></pre>
+            </div>
+
+            <!-- Simulador Interativo de Memória -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Simulador Interativo</span>
+                  <h4 class="text-sm font-bold text-slate-900">Teste a mutação em <code class="font-mono">copia.company.name = "NovaCorp"</code></h4>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-mem="ref" class="mem-btn rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 px-3 py-1.5 text-xs font-semibold transition">Referência (=)</button>
+                  <button type="button" data-mem="shallow" class="mem-btn rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 text-xs font-semibold transition">Spread (...)</button>
+                  <button type="button" data-mem="deep" class="mem-btn rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-3 py-1.5 text-xs font-semibold transition">structuredClone()</button>
+                </div>
+              </div>
+              <div id="mem-sim-result" class="rounded-lg bg-slate-900 text-slate-100 p-3.5 font-mono text-xs sm:text-sm overflow-x-auto whitespace-pre-wrap leading-relaxed">Selecione uma estratégia acima para visualizar o estado do objeto original vs. cópia.</div>
+            </div>
+
+            <!-- Alerta de Pegadinha -->
+            <div class="rounded-xl bg-amber-50 border-l-4 border-amber-500 p-4 text-xs sm:text-sm text-amber-950">
+              <strong class="block font-bold mb-1">Atenção — Limite do <code class="font-mono">structuredClone()</code>:</strong>
+              Ele clona perfeitamente dados puros (objetos, arrays, <code class="font-mono">Date</code>, <code class="font-mono">Map</code>, <code class="font-mono">Set</code>), mas lança uma exceção <code class="font-mono">DataCloneError</code> se o objeto contiver <strong>funções</strong> ou <strong>nós do DOM</strong>.
+            </div>
+          </section>
+
+          <!-- 1.2 Desestruturação, Template Literals, ?. e ?? -->
+          <section id="sintaxe-es6" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">1.2 Desestruturação, Template Literals, <code class="font-mono text-blue-600">?.</code> e <code class="font-mono text-blue-600">??</code></h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Ao consumir APIs externas, é comum receber objetos com propriedades ausentes ou nulas. O JavaScript moderno oferece quatro recursos que trabalham juntos para escrever código conciso e resiliente:
+            </p>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead class="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th class="p-3 font-bold border-b border-slate-200">Recurso</th>
+                    <th class="p-3 font-bold border-b border-slate-200">Sintaxe</th>
+                    <th class="p-3 font-bold border-b border-slate-200">Finalidade Prática</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Desestruturação</td>
+                    <td class="p-3 font-mono text-blue-700">const { name, email } = user;</td>
+                    <td class="p-3 text-slate-600">Extrai propriedades de objetos ou posições de arrays diretamente em variáveis (muito usado em parâmetros de <code class="font-mono">constructor</code>).</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Template Literals</td>
+                    <td class="p-3 font-mono text-blue-700">`${nome} — R$ ${preco.toFixed(2)}`</td>
+                    <td class="p-3 text-slate-600">Substitui concatenações com <code class="font-mono">+</code> por interpolação limpa entre crases (<code class="font-mono">`</code>), aceitando múltiplas linhas.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Optional Chaining</td>
+                    <td class="p-3 font-mono text-blue-700">user.company?.name</td>
+                    <td class="p-3 text-slate-600">Retorna <code class="font-mono">undefined</code> em vez de lançar <code class="font-mono">TypeError</code> se <code class="font-mono">company</code> for <code class="font-mono">null</code> ou <code class="font-mono">undefined</code>.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Nullish Coalescing</td>
+                    <td class="p-3 font-mono text-blue-700">preco ?? 10</td>
+                    <td class="p-3 text-slate-600">Aplica o valor padrão <strong>apenas</strong> quando o lado esquerdo for <code class="font-mono">null</code> ou <code class="font-mono">undefined</code>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Comparador Interativo: ?? vs || -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-3">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Pegadinha Clássica • Testador Interativo</span>
+                <h4 class="text-sm font-bold text-slate-900">Por que preferir <code class="font-mono">??</code> em vez de <code class="font-mono">||</code> para valores padrão?</h4>
+                <p class="text-xs text-slate-600 mt-0.5">O operador lógico <code class="font-mono">||</code> descarta qualquer valor <em>falsy</em> (<code class="font-mono">0</code>, <code class="font-mono">""</code>, <code class="font-mono">false</code>). Já <code class="font-mono">??</code> só ativa o fallback para <code class="font-mono">null</code> e <code class="font-mono">undefined</code>.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="nullish-select" class="text-xs font-semibold text-slate-700">Escolha o valor de entrada (<code class="font-mono">valor</code>):</label>
+                <select id="nullish-select" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono font-semibold text-slate-800">
+                  <option value="zero">0 (número zero — ex: desconto R$ 0)</option>
+                  <option value="empty">"" (string vazia)</option>
+                  <option value="false">false (booleano falso)</option>
+                  <option value="null">null</option>
+                  <option value="undefined">undefined</option>
+                  <option value="valid">42 (valor preenchido)</option>
+                </select>
+              </div>
+              <div id="nullish-output" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                <!-- Preenchido via JS -->
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- BLOCO 2: CLASSES ES6 E ES MODULES                               -->
+        <!-- =============================================================== -->
+        <article id="bloco-2" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-indigo-100 text-indigo-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Bloco 2 • 55 min</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">2. Classes ES6, Protótipos e ES Modules</h2>
+            <p class="text-sm text-slate-600 mt-1">Modelando regras de domínio com orientação a objetos moderna e dividindo a aplicação em arquivos coesos.</p>
+          </div>
+
+          <!-- 2.1 Classes ES6 -->
+          <section id="classes-es6" class="space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">2.1 Classes ES6, <code class="font-mono text-indigo-600">this</code> e Protótipos por baixo dos panos</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              A palavra-chave <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">class</code> (introduzida no ES2015) oferece uma sintaxe limpa para agrupar <strong>estado</strong> (atributos definidos no <code class="font-mono">constructor</code> via <code class="font-mono">this</code>) e <strong>comportamento</strong> (métodos).
+            </p>
+            <div class="code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300 border-b border-slate-800">
+                <span class="font-mono">models.js</span>
+                <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-200 transition">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs sm:text-sm font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>export class Colaborador {
+  // Desestruturação com valor padrão {} evita erro se new Colaborador() for chamado sem argumentos
+  constructor({ id, name, email, company, address } = {}) {
+    this.id = id ?? Date.now();
+    this.nome = name ?? "Sem nome";
+    this.email = email ?? "Não informado";
+    this.empresa = company?.name ?? "Independente";
+    this.cidade = address?.city ?? "Remoto";
+  }
+
+  formatarTexto() {
+    return `${this.nome} (${this.empresa}) — ${this.email} • ${this.cidade}`;
+  }
+}</code></pre>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-4 text-xs sm:text-sm text-indigo-950">
+                <strong class="block font-bold mb-1">Protótipos por baixo dos panos:</strong>
+                No JavaScript, <code class="font-mono">typeof Colaborador</code> retorna <code class="font-mono font-bold">"function"</code>. A sintaxe de <code class="font-mono">class</code> é <em>syntactic sugar</em> sobre funções construtoras e herança baseada em protótipos (<code class="font-mono">Colaborador.prototype</code>).
+              </div>
+              <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-4 text-xs sm:text-sm text-blue-950">
+                <strong class="block font-bold mb-1">Hidratação de Instâncias:</strong>
+                <code class="font-mono">JSON.parse()</code> e <code class="font-mono">response.json()</code> devolvem objetos literais puros — <strong>JSON não transporta métodos nem protótipos</strong>. Sempre passe os dados recebidos por <code class="font-mono">new Colaborador(dado)</code> para recuperar os métodos da classe.
+              </div>
+            </div>
+          </section>
+
+          <!-- 2.2 ES Modules e CORS -->
+          <section id="es-modules" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">2.2 ES Modules (<code class="font-mono text-indigo-600">import</code> / <code class="font-mono text-indigo-600">export</code>) e Servidor HTTP Local</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Para ativar módulos nativos no navegador, adicione <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">type="module"</code> na tag <code class="font-mono">&lt;script&gt;</code>. Isso traz três benefícios automáticos: <strong>execução adiada</strong> (como <code class="font-mono">defer</code>), <strong>modo estrito</strong> (<code class="font-mono">"use strict"</code>) e <strong>escopo isolado por arquivo</strong> (variáveis não poluem o objeto global <code class="font-mono">window</code>).
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-xl border border-slate-200 p-4 bg-slate-50">
+                <div class="text-xs font-bold uppercase text-blue-700 mb-2">Named Exports (Recomendado na Aula)</div>
+                <pre class="font-mono text-xs text-slate-800 bg-white p-3 rounded-lg border border-slate-200 overflow-x-auto"><code>// models.js
+export class ItemCompra { ... }
+export class ControleOrcamento { ... }
+
+// main.js (nomes exatos entre chaves)
+import { ItemCompra, ControleOrcamento } from "./models.js";</code></pre>
+              </div>
+              <div class="rounded-xl border border-slate-200 p-4 bg-slate-50">
+                <div class="text-xs font-bold uppercase text-slate-600 mb-2">Default Export (1 por arquivo)</div>
+                <pre class="font-mono text-xs text-slate-800 bg-white p-3 rounded-lg border border-slate-200 overflow-x-auto"><code>// api.js
+export default class ComprasApi { ... }
+
+// main.js (importado sem chaves)
+import ComprasApi from "./api.js";</code></pre>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-rose-50 border-l-4 border-rose-500 p-4 text-xs sm:text-sm text-rose-950 space-y-2">
+              <strong class="block font-bold">Por que o protocolo <code class="font-mono">file://</code> bloqueia ES Modules?</strong>
+              <p>
+                Por segurança, módulos ES são carregados sujeitos à política de <strong>CORS (Cross-Origin Resource Sharing)</strong>. Abrir um arquivo HTML direto do explorador de arquivos gera origem <code class="font-mono">null</code>, fazendo o navegador bloquear os <code class="font-mono">import</code>s.
+              </p>
+              <p class="font-semibold">
+                Solução: Sirva a pasta via servidor HTTP local usando a extensão <em>Live Server</em> (VS Code) ou no terminal:
+                <code class="font-mono bg-rose-100 px-2 py-0.5 rounded ml-1">python3 -m http.server 8000</code>
+              </p>
+              <p class="text-xs text-rose-800">
+                <strong>Lembrete:</strong> No navegador (sem bundlers como Vite/Webpack), a extensão <code class="font-mono">.js</code> é obrigatória no caminho relativo (<code class="font-mono">"./models.js"</code>).
+              </p>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- BLOCO 3: ASSINCRONISMO E APIS REST                              -->
+        <!-- =============================================================== -->
+        <article id="bloco-3" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-sky-100 text-sky-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Bloco 3 • 70 min</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">3. Programação Assíncrona e Consumo de APIs REST</h2>
+            <p class="text-sm text-slate-600 mt-1">Saindo da persistência local síncrona (<code class="font-mono">localStorage</code>) para a comunicação assíncrona com servidores reais via HTTP.</p>
+          </div>
+
+          <!-- 3.1 Modelo Assíncrono e Event Loop -->
+          <section id="event-loop" class="space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">3.1 Ponte <code class="font-mono text-sky-700">localStorage</code> → <code class="font-mono text-sky-700">fetch</code> e o Event Loop</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              O JavaScript no navegador executa em uma <strong>única thread principal</strong> (que também desenha a interface e responde a cliques). Enquanto <code class="font-mono">localStorage.getItem()</code> é síncrono porque lê a memória local em microssegundos, uma requisição de rede via <code class="font-mono">fetch()</code> pode levar centenas de milissegundos ou segundos. Se ela bloqueasse a thread, a página inteira congelaria.
+            </p>
+
+            <!-- Simulador Visual do Event Loop -->
+            <div class="rounded-xl bg-slate-900 text-slate-100 p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Visualizador Passo a Passo</span>
+                  <h4 class="text-sm font-bold text-white">Ciclo de Vida de uma Requisição <code class="font-mono">fetch()</code> no Event Loop</h4>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" id="btn-loop-prev" class="rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200">← Anterior</button>
+                  <button type="button" id="btn-loop-next" class="rounded-lg bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white">Próximo Passo →</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+                <div id="loop-box-stack" class="rounded-xl bg-slate-800 border border-slate-700 p-3.5 transition-all">
+                  <div class="text-slate-400 font-bold uppercase mb-2">1. Call Stack (Thread JS)</div>
+                  <div id="loop-stack-content" class="min-h-[3rem] text-slate-200"></div>
+                </div>
+                <div id="loop-box-webapi" class="rounded-xl bg-slate-800 border border-slate-700 p-3.5 transition-all">
+                  <div class="text-slate-400 font-bold uppercase mb-2">2. Web APIs (Navegador)</div>
+                  <div id="loop-webapi-content" class="min-h-[3rem] text-slate-200"></div>
+                </div>
+                <div id="loop-box-queue" class="rounded-xl bg-slate-800 border border-slate-700 p-3.5 transition-all">
+                  <div class="text-slate-400 font-bold uppercase mb-2">3. Microtask Queue / Promise</div>
+                  <div id="loop-queue-content" class="min-h-[3rem] text-slate-200"></div>
+                </div>
+              </div>
+              <div id="loop-explanation" class="rounded-lg bg-blue-950/60 border border-blue-800/70 p-3 text-xs sm:text-sm text-blue-100"></div>
+            </div>
+          </section>
+
+          <!-- 3.2 Promises e async/await -->
+          <section id="promises-async" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">3.2 Promises e <code class="font-mono text-sky-700">async / await</code></h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Uma <strong>Promise</strong> representa o resultado futuro de uma operação assíncrona e possui sempre um de três estados:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="rounded-xl bg-amber-50 border border-amber-200 p-3.5">
+                <div class="font-mono font-bold text-amber-800">pending</div>
+                <p class="text-amber-900 mt-1">Operação em andamento (aguardando resposta do servidor).</p>
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5">
+                <div class="font-mono font-bold text-emerald-800">fulfilled</div>
+                <p class="text-emerald-900 mt-1">Concluída com sucesso; entrega o valor resolvido.</p>
+              </div>
+              <div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5">
+                <div class="font-mono font-bold text-rose-800">rejected</div>
+                <p class="text-rose-900 mt-1">Falhou (ex.: sem internet ou <code class="font-mono">throw new Error</code>).</p>
+              </div>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              A sintaxe <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">async / await</code> permite consumir Promises com aparência sequencial legível, tratando falhas com o mesmo <code class="font-mono">try / catch / finally</code> já conhecido. Lembre-se: <strong>esquecer o <code class="font-mono">await</code></strong> faz a variável receber o objeto <code class="font-mono">Promise { &lt;pending&gt; }</code> em vez dos dados.
+            </p>
+          </section>
+
+          <!-- 3.3 fetch API, HTTP e response.ok -->
+          <section id="fetch-http" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">3.3 <code class="font-mono text-sky-700">fetch</code> API, Protocolo HTTP e a Armadilha do <code class="font-mono text-rose-600">response.ok</code></h3>
+
+            <div class="code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300 border-b border-slate-800">
+                <span class="font-mono">api.js</span>
+                <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-200 transition">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs sm:text-sm font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>const BASE_URL = "https://jsonplaceholder.typicode.com/users";
+
+export class ColaboradorApi {
+  async listar() {
+    const response = await fetch(BASE_URL);
+
+    // OBRIGATÓRIO: fetch só rejeita em falhas de rede, NÃO em 404 ou 500!
+    if (!response.ok) {
+      throw new Error(`Erro ao carregar dados (HTTP ${response.status})`);
+    }
+
+    return response.json();
+  }
+
+  async criar(novoColaborador) {
+    const response = await fetch(BASE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json" // Informa que o body está em JSON
+      },
+      body: JSON.stringify(novoColaborador)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Erro ao cadastrar (HTTP ${response.status})`);
+    }
+
+    return response.json();
+  }
+}</code></pre>
+            </div>
+
+            <!-- Tabela de Status HTTP + Mini Simulador -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Simulador HTTP</span>
+                  <h4 class="text-sm font-bold text-slate-900">Como o <code class="font-mono">fetch()</code> reage a cada código de status?</h4>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-http="200" class="http-btn rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-1 text-xs font-mono font-bold">200 OK</button>
+                  <button type="button" data-http="201" class="http-btn rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-1 text-xs font-mono font-bold">201 Created</button>
+                  <button type="button" data-http="404" class="http-btn rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 text-xs font-mono font-bold">404 Not Found</button>
+                  <button type="button" data-http="500" class="http-btn rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 px-2.5 py-1 text-xs font-mono font-bold">500 Server Error</button>
+                  <button type="button" data-http="offline" class="http-btn rounded-lg bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 text-xs font-mono font-bold">Sem Rede</button>
+                </div>
+              </div>
+              <div id="http-sim-result" class="rounded-lg bg-white border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-700">
+                Clique em um cenário HTTP acima para ver se o <code class="font-mono">fetch</code> resolve ou rejeita a Promise e qual o valor de <code class="font-mono">response.ok</code>.
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- BLOCO 4: INTEGRAÇÃO, DOM SEGURO E ESTADOS DE UI                 -->
+        <!-- =============================================================== -->
+        <article id="bloco-4" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Bloco 4 &amp; 5 • 40 min</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">4. Arquitetura Modular, DOM Seguro e Estados de Interface</h2>
+            <p class="text-sm text-slate-600 mt-1">Conectando todos os módulos sem acoplamento, prevenindo XSS e tratando todos os estados possíveis de uma aplicação assíncrona.</p>
+          </div>
+
+          <!-- 4.1 Os 4 Estados de UI -->
+          <section id="estados-ui" class="space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">4.1 Os 4 Estados Explícitos de Interface</h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Quando dados vêm de uma API, a tela não pode presumir que a lista já está pronta. Uma interface profissional gerencia explicitamente quatro estados:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
+              <div class="rounded-xl bg-sky-50 border border-sky-200 p-3.5">
+                <div class="font-bold text-sky-900 mb-1">1. Loading (Carregando)</div>
+                <p class="text-sky-800">Feedback imediato antes do <code class="font-mono">await</code>; desabilitar botões durante o <code class="font-mono">POST</code> evita envios duplicados.</p>
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5">
+                <div class="font-bold text-emerald-900 mb-1">2. Sucesso</div>
+                <p class="text-emerald-800">Dados hidratados em instâncias de classe e renderizados de forma segura na tela.</p>
+              </div>
+              <div class="rounded-xl bg-slate-100 border border-slate-300 p-3.5">
+                <div class="font-bold text-slate-900 mb-1">3. Lista Vazia</div>
+                <p class="text-slate-700">Quando <code class="font-mono">lista.length === 0</code>, informar claramente em vez de deixar um espaço em branco confuso.</p>
+              </div>
+              <div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5">
+                <div class="font-bold text-rose-900 mb-1">4. Erro</div>
+                <p class="text-rose-800">Capturado no <code class="font-mono">catch</code>; exibe mensagem amigável (ou aciona o cache <code class="font-mono">storage.js</code> no modo <em>offline-first</em>).</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4.2 DOM Seguro e Imutabilidade -->
+          <section id="dom-seguro" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">4.2 DOM Seguro (Sem XSS) e Atualização Imutável</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-4">
+                <div class="font-bold text-rose-900 mb-2">❌ Evite (Vulnerável a XSS + Mutação)</div>
+                <pre class="font-mono text-xs bg-white p-3 rounded-lg border border-rose-200 overflow-x-auto text-rose-900"><code>// Perigo: executa tags HTML/JS maliciosas!
+listaEl.innerHTML += `&lt;li&gt;${item.nome}&lt;/li&gt;`;
+
+// Mutação direta do array de estado:
+itens.push(novo);
+itens.pop();</code></pre>
+              </div>
+              <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4">
+                <div class="font-bold text-emerald-900 mb-2">✅ Prática Recomendada</div>
+                <pre class="font-mono text-xs bg-white p-3 rounded-lg border border-emerald-200 overflow-x-auto text-emerald-900"><code>// Seguro: renderiza sempre como texto literal
+const li = document.createElement("li");
+li.textContent = item.formatarTexto();
+listaEl.appendChild(li);
+
+// Imutável: cria novas referências de array
+itens = [...itens, novo];
+itens = itens.slice(0, -1);</code></pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4.3 Mapa de Responsabilidades -->
+          <section id="separacao-responsabilidades" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">4.3 Mapa de Separação de Responsabilidades</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead class="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th class="p-3 font-bold border-b border-slate-200">Módulo</th>
+                    <th class="p-3 font-bold border-b border-slate-200">Responsabilidade Principal</th>
+                    <th class="p-3 font-bold border-b border-slate-200">O que NÃO deve conter</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-indigo-700">models.js</td>
+                    <td class="p-3 text-slate-700">Regras de negócio, valores padrão (<code class="font-mono">?.</code>, <code class="font-mono">??</code>), cálculos e formatação de texto.</td>
+                    <td class="p-3 text-slate-500"><code class="font-mono">fetch</code>, <code class="font-mono">localStorage</code> ou <code class="font-mono">document.querySelector</code>.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-blue-700">api.js</td>
+                    <td class="p-3 text-slate-700">Comunicação HTTP, cabeçalhos, serialização JSON e checagem de <code class="font-mono">response.ok</code>.</td>
+                    <td class="p-3 text-slate-500">Manipulação do DOM ou regras de cálculo de domínio.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-purple-700">main.js</td>
+                    <td class="p-3 text-slate-700">Orquestração, eventos, estado imutável e renderização segura no DOM.</td>
+                    <td class="p-3 text-slate-500">URLs fixas, cabeçalhos HTTP ou fórmulas de negócio soltas.</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-bold text-emerald-700">storage.js <span class="text-[10px] uppercase bg-emerald-100 px-1.5 py-0.5 rounded ml-1">Bônus</span></td>
+                    <td class="p-3 text-slate-700">Persistência em <code class="font-mono">localStorage</code> com <code class="font-mono">try/catch</code> para fallback <em>offline-first</em>.</td>
+                    <td class="p-3 text-slate-500">Chamadas HTTP ou acesso direto a elementos da página.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 4.4 Depuração no DevTools -->
+          <section id="devtools" class="space-y-3 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">4.4 Roteiro de Depuração no DevTools (F12)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <strong class="text-slate-900 block mb-1">Network → Slow 3G</strong>
+                <span class="text-slate-600">Simula conexão lenta para validar visualmente o estado <em>"Carregando..."</em> e o bloqueio do botão durante o <code class="font-mono">POST</code>.</span>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <strong class="text-slate-900 block mb-1">Network → Offline</strong>
+                <span class="text-slate-600">Força falha de rede real para comprovar que o bloco <code class="font-mono">catch</code> trata a exceção e aciona o fallback local.</span>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <strong class="text-slate-900 block mb-1">Teste XSS no Formulário</strong>
+                <span class="text-slate-600">Submeter <code class="font-mono">&lt;img src=x onerror=alert(1)&gt;</code> deve exibir o texto literal na lista, sem executar o script.</span>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- QUIZ DE AUTOAVALIAÇÃO                                           -->
+        <!-- =============================================================== -->
+        <section id="autoavaliacao" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <span class="inline-block rounded-lg bg-purple-100 text-purple-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Fixação</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-2">5. Autoavaliação Rápida</h2>
+              <p class="text-sm text-slate-600 mt-1">Teste seu entendimento dos pontos críticos da aula.</p>
+            </div>
+            <div id="quiz-score" class="rounded-xl bg-slate-100 px-4 py-2 text-sm font-bold text-slate-800 self-start sm:self-center">
+              Acertos: 0 / 5
+            </div>
+          </div>
+
+          <div id="quiz-container" class="space-y-4">
+            <!-- Questões geradas via JS -->
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-500 border-t border-slate-200 mt-6">
+    Material Didático de Referência • JavaScript Moderno (ES6+), ES Modules, Classes e APIs REST.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPTS INTERATIVOS DO MATERIAL DIDÁTICO                              -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. Toast e Cópia de Código (sem alert/confirm)
+    // -------------------------------------------------------------------------
+    const toastEl = document.querySelector("#toast");
+    const toastMsgEl = document.querySelector("#toast-msg");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastMsgEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      toastEl.classList.add("flex");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+        toastEl.classList.remove("flex");
+      }, 2400);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trecho de código copiado!");
+      } catch (e) {
+        showToast("Não foi possível copiar automaticamente.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.querySelectorAll(".code-block").forEach((block) => {
+      const btn = block.querySelector(".btn-copy");
+      const codeEl = block.querySelector("code");
+      if (btn && codeEl) {
+        btn.addEventListener("click", () => copyText(codeEl.textContent));
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. Navegação (Desktop + Mobile Drawer) e Barra de Progresso
+    // -------------------------------------------------------------------------
+    const tocItems = [
+      { id: "introducao", label: "Visão Geral" },
+      { id: "bloco-1", label: "1. Memória & ES6+", isGroup: true },
+      { id: "valor-referencia", label: "1.1 Valor vs. Referência" },
+      { id: "sintaxe-es6", label: "1.2 Desestruturação, ?. e ??" },
+      { id: "bloco-2", label: "2. Classes & Módulos", isGroup: true },
+      { id: "classes-es6", label: "2.1 Classes e Protótipos" },
+      { id: "es-modules", label: "2.2 ES Modules e CORS" },
+      { id: "bloco-3", label: "3. Assincronismo & APIs", isGroup: true },
+      { id: "event-loop", label: "3.1 Event Loop" },
+      { id: "promises-async", label: "3.2 Promises e async/await" },
+      { id: "fetch-http", label: "3.3 fetch e response.ok" },
+      { id: "bloco-4", label: "4. Arquitetura & UI", isGroup: true },
+      { id: "estados-ui", label: "4.1 Os 4 Estados de UI" },
+      { id: "dom-seguro", label: "4.2 DOM Seguro e Imutabilidade" },
+      { id: "separacao-responsabilidades", label: "4.3 Mapa de Módulos" },
+      { id: "devtools", label: "4.4 Depuração no DevTools" },
+      { id: "autoavaliacao", label: "5. Autoavaliação (Quiz)", isGroup: true }
+    ];
+
+    const desktopNav = document.querySelector("#desktop-nav");
+    const mobileNav = document.querySelector("#mobile-nav");
+    const mobileDrawer = document.querySelector("#mobile-drawer");
+
+    function closeDrawer() {
+      mobileDrawer.classList.add("hidden");
+    }
+
+    function populateNav(container, closeOnClick) {
+      tocItems.forEach((item) => {
+        const a = document.createElement("a");
+        a.href = `#${item.id}`;
+        a.textContent = item.label;
+        a.className = item.isGroup
+          ? "block rounded-lg px-2.5 py-1.5 font-bold text-slate-900 hover:bg-blue-50 hover:text-blue-700 mt-2 transition"
+          : "block rounded-lg pl-5 pr-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition";
+        if (closeOnClick) {
+          a.addEventListener("click", closeDrawer);
+        }
+        container.appendChild(a);
+      });
+    }
+
+    populateNav(desktopNav, false);
+    populateNav(mobileNav, true);
+
+    document.querySelector("#btn-mobile-menu").addEventListener("click", () => {
+      mobileDrawer.classList.remove("hidden");
+    });
+    document.querySelector("#btn-close-mobile").addEventListener("click", closeDrawer);
+    document.querySelector("#mobile-backdrop").addEventListener("click", closeDrawer);
+
+    const progressBar = document.querySelector("#reading-progress");
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.round((scrollTop / docHeight) * 100)) : 0;
+      progressBar.style.width = `${pct}%`;
+    });
+
+    // -------------------------------------------------------------------------
+    // 3. Simulador Bloco 1: Valor vs. Referência
+    // -------------------------------------------------------------------------
+    const memSimResult = document.querySelector("#mem-sim-result");
+
+    document.querySelectorAll(".mem-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mem;
+        const original = { id: 1, name: "Ana Souza", company: { name: "TechCorp" } };
+        let copia;
+        let codeLine;
+
+        if (mode === "ref") {
+          copia = original;
+          codeLine = "const copia = original;";
+        } else if (mode === "shallow") {
+          copia = { ...original };
+          codeLine = "const copia = { ...original };";
+        } else {
+          copia = structuredClone(original);
+          codeLine = "const copia = structuredClone(original);";
+        }
+
+        copia.name = "Beatriz";
+        copia.company.name = "NovaCorp";
+
+        const nameMutated = original.name !== "Ana Souza";
+        const nestedMutated = original.company.name !== "TechCorp";
+
+        memSimResult.textContent =
+          `${codeLine}\n` +
+          `copia.name = "Beatriz";\n` +
+          `copia.company.name = "NovaCorp";\n\n` +
+          `original.name         => "${original.name}" ${nameMutated ? "❌ (Mutado!)" : "✅ (Protegido)"}\n` +
+          `original.company.name => "${original.company.name}" ${nestedMutated ? "❌ (Subobjeto mutado!)" : "✅ (Subobjeto protegido!)"}`;
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 4. Simulador Bloco 1: ?? vs ||
+    // -------------------------------------------------------------------------
+    const nullishSelect = document.querySelector("#nullish-select");
+    const nullishOutput = document.querySelector("#nullish-output");
+
+    function updateNullishSim() {
+      const map = {
+        zero: { val: 0, display: "0" },
+        empty: { val: "", display: '""' },
+        false: { val: false, display: "false" },
+        null: { val: null, display: "null" },
+        undefined: { val: undefined, display: "undefined" },
+        valid: { val: 42, display: "42" }
+      };
+      const entry = map[nullishSelect.value];
+      const resOr = entry.val || 100;
+      const resNullish = entry.val ?? 100;
+
+      nullishOutput.textContent = "";
+
+      const box1 = document.createElement("div");
+      box1.className = "rounded-lg bg-white border border-slate-200 p-3";
+      box1.textContent = `${entry.display} || 100  →  ${JSON.stringify(resOr)}`;
+
+      const box2 = document.createElement("div");
+      box2.className = "rounded-lg bg-indigo-50 border border-indigo-200 p-3 font-bold text-indigo-900";
+      box2.textContent = `${entry.display} ?? 100  →  ${JSON.stringify(resNullish)}`;
+
+      nullishOutput.append(box1, box2);
+    }
+
+    nullishSelect.addEventListener("change", updateNullishSim);
+    updateNullishSim();
+
+    // -------------------------------------------------------------------------
+    // 5. Simulador Bloco 3: Event Loop Passo a Passo
+    // -------------------------------------------------------------------------
+    const loopSteps = [
+      {
+        stack: "carregarColaboradores()\n→ fetch(BASE_URL)",
+        webapi: "(vazio)",
+        queue: "(vazio)",
+        active: "stack",
+        text: "Passo 1: A função async entra na Call Stack e dispara fetch(BASE_URL). O navegador assume a requisição de rede em segundo plano."
+      },
+      {
+        stack: "(livre para cliques e UI!)\ncarregarColaboradores pausada no await",
+        webapi: "Requisição HTTP GET em andamento...",
+        queue: "Promise { <pending> }",
+        active: "webapi",
+        text: "Passo 2: Enquanto o servidor não responde, a Call Stack fica livre. A página não trava e o usuário pode rolar ou clicar normalmente."
+      },
+      {
+        stack: "(livre)",
+        webapi: "Resposta HTTP 200 recebida!",
+        queue: "Microtask pronta: retomar await com Response",
+        active: "queue",
+        text: "Passo 3: A Web API recebe a resposta do servidor, muda a Promise para 'fulfilled' e enfileira a retomada do await na Microtask Queue."
+      },
+      {
+        stack: "carregarColaboradores() retomada!\n→ renderizar(colaboradores)",
+        webapi: "(vazio)",
+        queue: "(vazio)",
+        active: "stack",
+        text: "Passo 4: O Event Loop vê a Call Stack vazia, move a continuação da função async de volta para a pilha e atualiza o DOM."
+      }
+    ];
+
+    let loopIdx = 0;
+    const stackEl = document.querySelector("#loop-stack-content");
+    const webapiEl = document.querySelector("#loop-webapi-content");
+    const queueEl = document.querySelector("#loop-queue-content");
+    const loopExpEl = document.querySelector("#loop-explanation");
+    const boxStack = document.querySelector("#loop-box-stack");
+    const boxWebapi = document.querySelector("#loop-box-webapi");
+    const boxQueue = document.querySelector("#loop-box-queue");
+
+    function renderLoopStep() {
+      const step = loopSteps[loopIdx];
+      stackEl.textContent = step.stack;
+      webapiEl.textContent = step.webapi;
+      queueEl.textContent = step.queue;
+      loopExpEl.textContent = step.text;
+
+      [
+        [boxStack, "stack"],
+        [boxWebapi, "webapi"],
+        [boxQueue, "queue"]
+      ].forEach(([el, key]) => {
+        el.className =
+          step.active === key
+            ? "rounded-xl bg-slate-800 border-2 border-blue-500 p-3.5 shadow-lg transition-all"
+            : "rounded-xl bg-slate-800/60 border border-slate-700 p-3.5 opacity-75 transition-all";
+      });
+    }
+
+    document.querySelector("#btn-loop-prev").addEventListener("click", () => {
+      loopIdx = (loopIdx - 1 + loopSteps.length) % loopSteps.length;
+      renderLoopStep();
+    });
+    document.querySelector("#btn-loop-next").addEventListener("click", () => {
+      loopIdx = (loopIdx + 1) % loopSteps.length;
+      renderLoopStep();
+    });
+    renderLoopStep();
+
+    // -------------------------------------------------------------------------
+    // 6. Simulador Bloco 3: Status HTTP e response.ok
+    // -------------------------------------------------------------------------
+    const httpSimResult = document.querySelector("#http-sim-result");
+    const httpScenarios = {
+      "200": "HTTP 200 OK → Promise RESOLVIDA • response.ok === true • Fluxo segue normalmente para await response.json().",
+      "201": "HTTP 201 Created (comum em POST) → Promise RESOLVIDA • response.ok === true (todo código 200–299 é ok).",
+      "404": "HTTP 404 Not Found → ⚠️ ARMADILHA: Promise RESOLVIDA (não vai para o catch sozinha!), mas response.ok === false. Por isso o 'if (!response.ok) throw new Error(...)' é obrigatório!",
+      "500": "HTTP 500 Internal Server Error → ⚠️ ARMADILHA: Promise RESOLVIDA com response.ok === false. Sem validar response.ok, o código tentaria ler HTML de erro como JSON.",
+      "offline": "Falha de Rede / Offline → Promise REJEITADA automaticamente com TypeError ('Failed to fetch'). Cai direto no bloco catch."
+    };
+
+    document.querySelectorAll(".http-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        httpSimResult.textContent = httpScenarios[btn.dataset.http];
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. Quiz de Autoavaliação
+    // -------------------------------------------------------------------------
+    const quizData = [
+      {
+        q: "1. Por que copiar um objeto com { ...obj } ainda pode causar mutação colateral?",
+        options: [
+          "Porque o operador Spread só funciona em arrays, não em objetos.",
+          "Porque o Spread faz cópia rasa (shallow copy), mantendo a mesma referência para objetos aninhados.",
+          "Porque o Spread converte todas as propriedades para string."
+        ],
+        answer: 1,
+        explanation: "O Spread copia apenas o primeiro nível. Para clonar objetos aninhados de forma independente, use structuredClone()."
+      },
+      {
+        q: "2. Qual é a saída de (0 ?? 10) e (0 || 10), respectivamente?",
+        options: ["0 e 10", "10 e 10", "0 e 0"],
+        answer: 0,
+        explanation: "O operador ?? só aplica o fallback para null e undefined (preservando 0). Já || trata 0 como falsy e retorna 10."
+      },
+      {
+        q: "3. O que acontece ao abrir um HTML com <script type=\"module\"> diretamente via file://?",
+        options: [
+          "Executa normalmente, mas sem suporte a async/await.",
+          "O navegador bloqueia o carregamento dos módulos por política de CORS.",
+          "O navegador converte o módulo automaticamente para script comum."
+        ],
+        answer: 1,
+        explanation: "Módulos ES exigem um servidor HTTP local (como Live Server ou python3 -m http.server) devido à política de CORS."
+      },
+      {
+        q: "4. Em qual situação a função fetch() rejeita automaticamente a Promise?",
+        options: [
+          "Em qualquer resposta HTTP 404 ou 500.",
+          "Apenas em falhas de rede/conexão (ou bloqueio de CORS), NÃO em erros HTTP 4xx/5xx.",
+          "Sempre que o JSON retornado estiver vazio."
+        ],
+        answer: 1,
+        explanation: "Erros HTTP (404, 500) resolvem a Promise com response.ok === false; por isso devemos checar if (!response.ok)."
+      },
+      {
+        q: "5. Por que devemos usar document.createElement + textContent em vez de innerHTML ao renderizar dados de uma API?",
+        options: [
+          "Porque textContent é mais rápido para carregar imagens.",
+          "Porque innerHTML não funciona dentro de funções async.",
+          "Para evitar vulnerabilidades de XSS, garantindo que tags maliciosas sejam exibidas como texto literal."
+        ],
+        answer: 2,
+        explanation: "textContent nunca interpreta HTML nem executa scripts embutidos nos dados recebidos do usuário ou da API."
+      }
+    ];
+
+    const quizContainer = document.querySelector("#quiz-container");
+    const quizScoreEl = document.querySelector("#quiz-score");
+    const userAnswers = new Array(quizData.length).fill(null);
+
+    function renderQuiz() {
+      quizContainer.textContent = "";
+      let correctCount = 0;
+
+      quizData.forEach((item, qIdx) => {
+        const chosen = userAnswers[qIdx];
+        if (chosen === item.answer) correctCount++;
+
+        const card = document.createElement("div");
+        card.className = "rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3";
+
+        const title = document.createElement("p");
+        title.className = "font-bold text-sm sm:text-base text-slate-900";
+        title.textContent = item.q;
+        card.appendChild(title);
+
+        const optsWrap = document.createElement("div");
+        optsWrap.className = "space-y-2";
+
+        item.options.forEach((optText, oIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          let style = "border-slate-200 bg-white hover:bg-slate-100 text-slate-700";
+
+          if (chosen !== null) {
+            if (oIdx === item.answer) {
+              style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+            } else if (oIdx === chosen) {
+              style = "border-rose-500 bg-rose-50 text-rose-900 font-semibold";
+            }
+          }
+
+          btn.className = `w-full text-left rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm transition ${style}`;
+          btn.textContent = optText;
+          btn.addEventListener("click", () => {
+            userAnswers[qIdx] = oIdx;
+            renderQuiz();
+          });
+          optsWrap.appendChild(btn);
+        });
+
+        card.appendChild(optsWrap);
+
+        if (chosen !== null) {
+          const fb = document.createElement("div");
+          const isRight = chosen === item.answer;
+          fb.className = `rounded-lg px-3 py-2 text-xs sm:text-sm ${
+            isRight ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900"
+          }`;
+          fb.textContent = `${isRight ? "Correto! " : "Revise este ponto: "}${item.explanation}`;
+          card.appendChild(fb);
+        }
+
+        quizContainer.appendChild(card);
+      });
+
+      quizScoreEl.textContent = `Acertos: ${correctCount} / ${quizData.length}`;
+    }
+
+    renderQuiz();
+  </script>
+</body>
+</html>
