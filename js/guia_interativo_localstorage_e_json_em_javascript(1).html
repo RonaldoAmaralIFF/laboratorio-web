@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guia Interativo — localStorage e JSON em JavaScript</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Container de Notificações (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Cabeçalho Fixo -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-mono font-bold text-xs shadow-sm shrink-0">
+          { }
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Web Storage API: localStorage &amp; JSON</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Graduação em Computação • Persistência Client-Side e Serialização de Dados</p>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="text-right hidden md:block">
+          <p class="text-xs font-medium text-slate-600">Progresso de Estudo</p>
+          <p id="progress-text" class="text-xs font-bold text-teal-700">0% concluído</p>
+        </div>
+        <div class="w-24 sm:w-32 h-2.5 bg-slate-200 rounded-full overflow-hidden" aria-label="Progresso de estudo">
+          <div id="progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegação Mobile -->
+    <nav class="lg:hidden border-t border-slate-100 overflow-x-auto px-4 py-2" aria-label="Navegação mobile">
+      <div id="mobile-nav" class="flex gap-1.5 min-w-max"></div>
+    </nav>
+  </header>
+
+  <!-- Layout Principal: Sidebar Desktop + Conteúdo -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex gap-8">
+
+    <!-- Sidebar Desktop -->
+    <aside class="hidden lg:block w-64 shrink-0">
+      <div class="sticky top-24 bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2">
+        <p class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Módulos</p>
+        <nav id="desktop-nav" class="space-y-1" aria-label="Navegação desktop"></nav>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 px-3 pb-1">
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            <strong>DevTools:</strong> Pressione <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-[10px]">F12</kbd> &rarr; aba <strong>Application</strong> &rarr; <strong>Local Storage</strong> para inspecionar os dados reais desta página.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Área de Conteúdo -->
+    <main class="flex-1 min-w-0 space-y-6">
+
+      <!-- ========================================================= -->
+      <!-- MÓDULO 1: ARQUITETURA E SAME-ORIGIN POLICY                -->
+      <!-- ========================================================= -->
+      <section id="mod-arquitetura" class="module-panel space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Módulo 1</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Arquitetura da Web Storage API</h2>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base leading-relaxed">
+              Variáveis JavaScript em memória RAM (como <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">let itens = []</code>) são <strong>voláteis</strong>: qualquer recarregamento da aba (<kbd class="px-1 bg-slate-100 border rounded font-mono text-xs">F5</kbd>) reinicia o <em>runtime</em> e descarta o estado. A <strong>Web Storage API</strong> resolve isso fornecendo um armazenamento chave-valor persistido em disco pelo navegador.
+            </p>
+          </div>
+
+          <!-- Propriedades Técnicas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold uppercase text-teal-700">Formato</div>
+              <div class="font-bold text-slate-900 mt-0.5">Apenas Strings</div>
+              <p class="text-xs text-slate-600 mt-1">Tanto a chave quanto o valor são armazenados estritamente como <code class="font-mono">DOMString</code> (UTF-16).</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold uppercase text-teal-700">Execução</div>
+              <div class="font-bold text-slate-900 mt-0.5">API Síncrona</div>
+              <p class="text-xs text-slate-600 mt-1">Leitura e escrita bloqueiam a <em>main thread</em>; adequada para volumes pequenos de estado.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold uppercase text-teal-700">Capacidade</div>
+              <div class="font-bold text-slate-900 mt-0.5">~5 MB por Origem</div>
+              <p class="text-xs text-slate-600 mt-1">Exceder a cota do navegador lança a exceção <code class="font-mono">QuotaExceededError</code>.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold uppercase text-teal-700">Isolamento</div>
+              <div class="font-bold text-slate-900 mt-0.5">Same-Origin Policy</div>
+              <p class="text-xs text-slate-600 mt-1">Particionado por <strong>protocolo + domínio + porta</strong>. Um site não acessa dados de outro.</p>
+            </div>
+          </div>
+
+          <!-- Tabela Comparativa -->
+          <div>
+            <h3 class="text-base font-bold text-slate-900 mb-3">Comparativo de Armazenamento Client-Side</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="p-3 font-semibold border-b border-slate-200">Mecanismo</th>
+                    <th class="p-3 font-semibold border-b border-slate-200">Ciclo de Vida</th>
+                    <th class="p-3 font-semibold border-b border-slate-200">Escopo</th>
+                    <th class="p-3 font-semibold border-b border-slate-200">Enviado via HTTP?</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-slate-700">
+                  <tr>
+                    <td class="p-3 font-mono font-semibold text-slate-900">Memória RAM (variáveis)</td>
+                    <td class="p-3">Perdido no reload (F5)</td>
+                    <td class="p-3">Instância do script</td>
+                    <td class="p-3">Não</td>
+                  </tr>
+                  <tr class="bg-teal-50/40">
+                    <td class="p-3 font-mono font-bold text-teal-700">localStorage</td>
+                    <td class="p-3">Persistente (sem expiração)</td>
+                    <td class="p-3">Todas as abas da mesma origem</td>
+                    <td class="p-3">Não</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-semibold text-indigo-700">sessionStorage</td>
+                    <td class="p-3">Sobrevive ao F5; expira ao fechar a aba</td>
+                    <td class="p-3">Restrito à aba atual</td>
+                    <td class="p-3">Não</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-mono font-semibold text-amber-700">Cookies</td>
+                    <td class="p-3">Definido por <code class="font-mono text-xs">Expires</code> / <code class="font-mono text-xs">Max-Age</code></td>
+                    <td class="p-3">Domínio / caminho</td>
+                    <td class="p-3"><strong>Sim</strong> (em toda requisição)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Simulador de Same-Origin Policy -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Simulador Interativo</span>
+              <h3 class="text-base font-bold text-slate-900 mt-0.5">Verificador de <em>Same-Origin Policy</em></h3>
+              <p class="text-xs text-slate-600 mt-1">Compare duas URLs para verificar se elas compartilham o mesmo partimento de <code class="font-mono">localStorage</code>:</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label for="sop-url-a" class="block text-xs font-semibold text-slate-600 mb-1">URL A (Aplicação 1)</label>
+                <input id="sop-url-a" type="text" value="https://meusite.edu.br:443/labs/lab01" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div>
+                <label for="sop-url-b" class="block text-xs font-semibold text-slate-600 mb-1">URL B (Aplicação 2)</label>
+                <input id="sop-url-b" type="text" value="https://meusite.edu.br/labs/lab02" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-sop-preset="mesma" class="sop-preset px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium text-slate-700">Caminhos diferentes (mesma origem)</button>
+              <button type="button" data-sop-preset="porta" class="sop-preset px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium text-slate-700">Portas diferentes (:3000 vs :5500)</button>
+              <button type="button" data-sop-preset="protocolo" class="sop-preset px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium text-slate-700">HTTP vs HTTPS</button>
+              <button type="button" data-sop-preset="subdominio" class="sop-preset px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium text-slate-700">Subdomínios diferentes</button>
+            </div>
+
+            <div id="sop-result" class="p-4 rounded-xl border text-xs sm:text-sm font-medium"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MÓDULO 2: INTERFACE STORAGE (CRUD)                        -->
+      <!-- ========================================================= -->
+      <section id="mod-crud" class="module-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Módulo 2</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Interface <code class="font-mono text-teal-700">Storage</code>: Operações CRUD</h2>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base leading-relaxed">
+              Tanto <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">window.localStorage</code> quanto <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">window.sessionStorage</code> implementam a mesma interface <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">Storage</code> com 4 métodos principais:
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800">
+              <div class="font-mono text-xs text-emerald-300 font-bold">localStorage.setItem(chave, valor)</div>
+              <p class="text-xs text-slate-400 mt-1.5">Cria ou sobrescreve o par chave-valor. Converte o valor implicitamente para <code class="text-amber-300">string</code>.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800">
+              <div class="font-mono text-xs text-sky-300 font-bold">localStorage.getItem(chave)</div>
+              <p class="text-xs text-slate-400 mt-1.5">Retorna a <code class="text-amber-300">string</code> armazenada ou <code class="text-red-300">null</code> caso a chave não exista.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800">
+              <div class="font-mono text-xs text-amber-300 font-bold">localStorage.removeItem(chave)</div>
+              <p class="text-xs text-slate-400 mt-1.5">Remove exclusivamente a entrada especificada, mantendo as demais chaves intactas.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800">
+              <div class="font-mono text-xs text-red-300 font-bold">localStorage.clear()</div>
+              <p class="text-xs text-slate-400 mt-1.5">Apaga <strong>todas</strong> as chaves da origem atual (use com cautela em ambientes compartilhados).</p>
+            </div>
+          </div>
+
+          <!-- Playground Interativo do Storage -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Playground Real de localStorage</span>
+              <p class="text-xs text-slate-600">As chaves criadas aqui recebem o prefixo <code class="font-mono bg-white px-1 rounded border">lab_</code> e são gravadas de verdade no navegador (teste recarregar a página!).</p>
+
+              <div class="space-y-2.5">
+                <div>
+                  <label for="crud-key" class="block text-xs font-semibold text-slate-600 mb-1">Chave (key)</label>
+                  <input id="crud-key" type="text" placeholder="ex: tema_usuario" value="tema_usuario" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label for="crud-val" class="block text-xs font-semibold text-slate-600 mb-1">Valor (value — string)</label>
+                  <input id="crud-val" type="text" placeholder="ex: escuro" value="escuro" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" id="btn-crud-set" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors">
+                  setItem()
+                </button>
+                <button type="button" id="btn-crud-get" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition-colors">
+                  getItem()
+                </button>
+                <button type="button" id="btn-crud-remove" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition-colors">
+                  removeItem()
+                </button>
+                <button type="button" id="btn-crud-clear" class="px-3.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-semibold transition-colors">
+                  Limpar sandbox
+                </button>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900 text-slate-200 font-mono text-[11px] space-y-1">
+                <div class="text-slate-400">// Última instrução executada:</div>
+                <div id="crud-last-cmd" class="text-emerald-300 break-all">Aguardando operação...</div>
+                <div id="crud-last-ret" class="text-sky-300 break-all"></div>
+              </div>
+            </div>
+
+            <!-- Tabela Estilo DevTools Application > Local Storage -->
+            <div class="lg:col-span-7 rounded-2xl bg-slate-900 border border-slate-800 p-5 text-slate-100 flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-mono font-bold text-teal-400">Inspetor: Application &gt; Local Storage</span>
+                <span id="crud-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 chaves</span>
+              </div>
+              <div class="flex-1 overflow-auto rounded-xl border border-slate-800 bg-slate-950">
+                <table class="w-full text-left font-mono text-xs border-collapse">
+                  <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+                    <tr>
+                      <th class="p-2.5 font-semibold">Key</th>
+                      <th class="p-2.5 font-semibold">Value</th>
+                      <th class="p-2.5 font-semibold text-right">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crud-table-body" class="divide-y divide-slate-800/80"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MÓDULO 3: SERIALIZAÇÃO COM JSON (STRINGIFY E PARSE)       -->
+      <!-- ========================================================= -->
+      <section id="mod-json" class="module-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Módulo 3</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">O que é <code class="font-mono text-teal-700">JSON</code>, Aplicações e Serialização</h2>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base leading-relaxed">
+              <strong>JSON</strong> (<em>JavaScript Object Notation</em>, padronizado pelas especificações <strong>RFC 8259</strong> e <strong>ECMA-404</strong>) é um formato aberto, leve e baseado em texto puro (UTF-8) para <strong>intercâmbio e serialização de dados estruturados</strong>. Apesar de sua sintaxe ter sido inspirada nos objetos literais do JavaScript, o JSON é <strong>totalmente independente de linguagem</strong>: Python, Java, C#, Go, Rust, PHP e bancos de dados possuem parsers nativos ou padronizados para lê-lo e gerá-lo.
+            </p>
+          </div>
+
+          <!-- Fundamentos e Tipos Suportados pelo JSON -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-teal-700">Estrutura e Tipos de Dados Suportados</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Um documento JSON combina duas estruturas universais: <strong>objetos</strong> (coleções não ordenadas de pares <code class="font-mono text-xs bg-white px-1 rounded border">"chave": valor</code> entre chaves <code class="font-mono text-xs">{ }</code>) e <strong>arrays</strong> (listas ordenadas de valores entre colchetes <code class="font-mono text-xs">[ ]</code>). A especificação aceita estritamente <strong>6 tipos de valores</strong>:
+              </p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono">
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><strong class="text-teal-700">string</strong><div class="text-[11px] text-slate-500 font-sans">"texto" (aspas duplas)</div></div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><strong class="text-teal-700">number</strong><div class="text-[11px] text-slate-500 font-sans">42, 3.14, -10</div></div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><strong class="text-teal-700">boolean</strong><div class="text-[11px] text-slate-500 font-sans">true ou false</div></div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><strong class="text-teal-700">null</strong><div class="text-[11px] text-slate-500 font-sans">ausência de valor</div></div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><strong class="text-teal-700">object</strong><div class="text-[11px] text-slate-500 font-sans">{ "k": "v" }</div></div>
+                <div class="p-2 rounded-lg bg-white border border-slate-200"><strong class="text-teal-700">array</strong><div class="text-[11px] text-slate-500 font-sans">[1, "a", true]</div></div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 p-5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-amber-900">O que o JSON NÃO suporta</h3>
+              <p class="text-xs text-amber-900/90 leading-relaxed">
+                Como JSON é apenas um formato de dados (não código executável), tipos exclusivos do JavaScript sofrem perda ou conversão em <code class="font-mono bg-white/80 px-1 rounded">JSON.stringify()</code>:
+              </p>
+              <ul class="text-xs text-amber-950 space-y-1.5 list-disc pl-4">
+                <li><code class="font-mono font-semibold">function</code> e <code class="font-mono font-semibold">undefined</code>: propriedades são <strong>omitidas</strong> do objeto (em arrays viram <code class="font-mono">null</code>).</li>
+                <li><code class="font-mono font-semibold">NaN</code> e <code class="font-mono font-semibold">Infinity</code>: convertidos para <code class="font-mono">null</code>.</li>
+                <li><code class="font-mono font-semibold">Date</code>: serializado como <em>string</em> ISO 8601 (ao fazer <code class="font-mono">JSON.parse</code>, continua sendo <code class="font-mono">string</code>, não volta a ser <code class="font-mono">Date</code>).</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Principais Aplicações do JSON na Computação -->
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-slate-900">Principais Aplicações do JSON na Engenharia de Software</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1">
+                <div class="text-xs font-bold uppercase text-teal-700">1. APIs REST e Comunicação HTTP</div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Padrão <em>de facto</em> para payloads de requisições e respostas web (<code class="font-mono text-xs bg-slate-100 px-1 rounded">Content-Type: application/json</code>). Substituiu amplamente o XML por ter menor sobrecarga de bytes e <em>parsing</em> direto.
+                </p>
+              </div>
+              <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1">
+                <div class="text-xs font-bold uppercase text-teal-700">2. Persistência Client-Side e Bancos NoSQL</div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Base para gravar estado em <code class="font-mono text-xs bg-slate-100 px-1 rounded">localStorage</code>/<code class="font-mono text-xs bg-slate-100 px-1 rounded">sessionStorage</code> e modelo de documentos em bancos como <strong>MongoDB</strong> (BSON) e colunas <code class="font-mono text-xs bg-slate-100 px-1 rounded">JSONB</code> no <strong>PostgreSQL</strong>.
+                </p>
+              </div>
+              <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1">
+                <div class="text-xs font-bold uppercase text-teal-700">3. Arquivos de Configuração e Metadados</div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Amplamente adotado para manifestos e configurações declarativas de projetos, como <code class="font-mono text-xs bg-slate-100 px-1 rounded">package.json</code> (Node.js), <code class="font-mono text-xs bg-slate-100 px-1 rounded">tsconfig.json</code>, <code class="font-mono text-xs bg-slate-100 px-1 rounded">manifest.json</code> (PWA) e <code class="font-mono text-xs bg-slate-100 px-1 rounded">settings.json</code> (VS Code).
+                </p>
+              </div>
+              <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1">
+                <div class="text-xs font-bold uppercase text-teal-700">4. Mensageria, Logs e Exportação de Dados</div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Usado na troca de eventos entre microsserviços (Kafka, RabbitMQ), em <strong>logs estruturados</strong> para ferramentas de observabilidade e na exportação/importação portável de backups.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Por que usar JSON com localStorage -->
+          <div class="pt-2 border-t border-slate-200 space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Por que o JSON é obrigatório no <code class="font-mono text-teal-700">localStorage</code>?</h3>
+              <p class="text-slate-600 mt-1 text-xs sm:text-sm leading-relaxed">
+                Como o <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">localStorage</code> armazena apenas <em>strings</em>, tentar gravar diretamente um objeto ou array aciona a coerção implícita <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">.toString()</code>, destruindo a estrutura dos dados. Usamos <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">JSON.stringify()</code> (serialização) na escrita e <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">JSON.parse()</code> (desserialização) na leitura:
+              </p>
+            </div>
+
+            <!-- Demonstração Visual: Sem JSON vs Com JSON -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-red-50/70 border border-red-200 space-y-2">
+                <div class="text-xs font-bold uppercase text-red-700">Sem JSON.stringify() (Bug Clássico)</div>
+                <pre class="p-3 rounded-lg bg-slate-900 text-xs font-mono text-red-300 overflow-x-auto">const item = { nome: "Arroz", preco: 25.5 };
+localStorage.setItem("item", item);
+
+localStorage.getItem("item");
+// Retorno: "[object Object]"  &lt;-- Dados perdidos!</pre>
+              </div>
+              <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div class="text-xs font-bold uppercase text-emerald-700">Com JSON.stringify() + JSON.parse()</div>
+                <pre class="p-3 rounded-lg bg-slate-900 text-xs font-mono text-emerald-300 overflow-x-auto">const item = { nome: "Arroz", preco: 25.5 };
+localStorage.setItem("item", JSON.stringify(item));
+
+const salvo = JSON.parse(localStorage.getItem("item"));
+// Retorno: { nome: "Arroz", preco: 25.5 } (Objeto real)</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Laboratório Interativo: Editor e Validador JSON.parse / JSON.stringify -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Laboratório JSON</span>
+                <h3 class="text-base font-bold text-slate-900 mt-0.5">Testador de <code class="font-mono">JSON.parse()</code> e Regras Sintáticas</h3>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-json-preset="valido" class="json-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium text-slate-700">Array válido</button>
+                <button type="button" data-json-preset="aspas" class="json-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-red-400 text-xs font-medium text-red-700">Erro: aspas simples</button>
+                <button type="button" data-json-preset="virgula" class="json-preset px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-red-400 text-xs font-medium text-red-700">Erro: vírgula sobrando</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label for="json-input" class="block text-xs font-semibold text-slate-600">String JSON de Entrada (como vem do localStorage):</label>
+                <textarea id="json-input" rows="6" class="w-full p-3 bg-white border border-slate-300 rounded-xl font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal-500">[
+  { "nome": "Arroz", "preco": 28.5, "quantidade": 2 },
+  { "nome": "Café", "preco": 19.9, "quantidade": 1 }
+]</textarea>
+              </div>
+              <div class="space-y-2 flex flex-col">
+                <span class="block text-xs font-semibold text-slate-600">Resultado de <code class="font-mono">JSON.parse(entrada)</code>:</span>
+                <div id="json-output-box" class="flex-1 p-3.5 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs overflow-auto"></div>
+              </div>
+            </div>
+
+            <!-- Regras Críticas do JSON -->
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+              <strong>Diferenças entre JSON e Objeto Literal JS:</strong> Em JSON, todas as chaves e strings exigem <strong>aspas duplas</strong> (<code class="font-mono">"chave"</code>), não são permitidas vírgulas finais (<em>trailing commas</em>) nem comentários, e tipos não-JSON como <code class="font-mono">function</code> ou <code class="font-mono">undefined</code> são omitidos silenciosamente pelo <code class="font-mono">JSON.stringify()</code>.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MÓDULO 4: RESILIÊNCIA E TRATAMENTO DE EXCEÇÕES            -->
+      <!-- ========================================================= -->
+      <section id="mod-resiliencia" class="module-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Módulo 4</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Padrão Profissional: Resiliência com <code class="font-mono text-teal-700">try / catch</code></h2>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base leading-relaxed">
+              O <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">localStorage</code> é um recurso externo controlável pelo usuário e sujeito a falhas (dados editados manualmente no DevTools, cota de 5 MB esgotada ou restrições de privacidade). Tratar essas exceções impede que um erro de leitura quebre toda a aplicação.
+            </p>
+          </div>
+
+          <!-- Código de Referência -->
+          <div class="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-mono text-slate-400">app.js — Funções Seguras de Persistência</span>
+              <button type="button" data-copy-target="code-resiliente" class="copy-btn text-xs font-semibold text-teal-400 hover:text-teal-300">Copiar código</button>
+            </div>
+            <pre id="code-resiliente" class="p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">const CHAVE_STORAGE = "lista_compras_itens";
+
+function carregarItens() {
+  try {
+    const dadosSalvos = localStorage.getItem(CHAVE_STORAGE);
+    if (!dadosSalvos) return [];
+
+    const listaConvertida = JSON.parse(dadosSalvos);
+    return Array.isArray(listaConvertida) ? listaConvertida : [];
+  } catch (erro) {
+    console.error("Erro ao carregar itens do localStorage:", erro);
+    return [];
+  }
+}
+
+function salvarItens(itens) {
+  try {
+    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(itens));
+  } catch (erro) {
+    console.error("Erro ao salvar itens no localStorage:", erro);
+  }
+}</pre>
+          </div>
+
+          <!-- Simulador de Falhas -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Simulador de Tolerância a Falhas</span>
+              <h3 class="text-base font-bold text-slate-900 mt-0.5">Compare <code class="font-mono">JSON.parse()</code> direto vs. <code class="font-mono">carregarItens()</code></h3>
+              <p class="text-xs text-slate-600 mt-1">Simule diferentes valores gravados na chave <code class="font-mono">lista_compras_itens</code> e veja como cada abordagem reage:</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2" id="fault-btns">
+              <button type="button" data-fault="null" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-xs font-mono text-slate-700">1. Chave ausente (null)</button>
+              <button type="button" data-fault="corrupt" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-red-500 text-xs font-mono text-red-700">2. JSON corrompido ("{invalido")</button>
+              <button type="button" data-fault="wrong-type" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-amber-500 text-xs font-mono text-amber-800">3. Tipo errado ("123")</button>
+              <button type="button" data-fault="valid" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs font-mono text-emerald-700">4. Array JSON válido</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                <div class="text-xs font-bold uppercase text-red-700">Sem Proteção (JSON.parse direto)</div>
+                <div id="fault-unsafe" class="font-mono text-xs p-3 rounded-lg bg-slate-900 text-slate-300 min-h-[76px]">Clique em um cenário acima...</div>
+              </div>
+              <div class="p-4 rounded-xl bg-white border border-teal-200 space-y-1.5">
+                <div class="text-xs font-bold uppercase text-teal-700">Com carregarItens() (try/catch + Array.isArray)</div>
+                <div id="fault-safe" class="font-mono text-xs p-3 rounded-lg bg-slate-900 text-emerald-300 min-h-[76px]">Clique em um cenário acima...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MÓDULO 5: INTEGRAÇÃO AO VIVO (LISTA PERSISTENTE)          -->
+      <!-- ========================================================= -->
+      <section id="mod-pratica" class="module-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Módulo 5</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Ciclo de Vida Completo em Execução</h2>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base leading-relaxed">
+              Na prática, o estado vive em memória (array <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">itens</code>) para leitura rápida, é inicializado uma vez via <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">carregarItens()</code> e sincronizado com o disco via <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-xs">salvarItens()</code> a cada mutação (adicionar, desfazer ou limpar).
+            </p>
+          </div>
+
+          <!-- Fluxo visual -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-center text-xs">
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 font-semibold text-teal-900">1. Load da Página<br/><span class="font-mono font-normal text-[11px]">itens = carregarItens()</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800">2. Evento do Usuário<br/><span class="font-mono font-normal text-[11px]">push() / pop() / = []</span></div>
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 font-semibold text-indigo-900">3. Persistência<br/><span class="font-mono font-normal text-[11px]">salvarItens()</span></div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 font-semibold text-emerald-900">4. Re-renderização<br/><span class="font-mono font-normal text-[11px]">atualizarTela()</span></div>
+          </div>
+
+          <!-- Mini App Persistente Real -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Mini Lista Persistente</span>
+                <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Sobrevive ao F5</span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="app-nome" type="text" placeholder="Item (ex: Café)" class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                <input id="app-preco" type="number" step="0.01" placeholder="Preço" class="w-full sm:w-28 px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                <button type="button" id="app-btn-add" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors">
+                  Adicionar
+                </button>
+              </div>
+              <p id="app-msg" class="text-xs text-red-600 min-h-[1rem]"></p>
+
+              <ul id="app-lista" class="space-y-1.5 min-h-[84px]"></ul>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                <span class="text-sm font-bold text-slate-800">Total: <span id="app-total" class="font-mono text-teal-700">R$ 0.00</span></span>
+                <div class="flex gap-2">
+                  <button type="button" id="app-btn-undo" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700">Desfazer</button>
+                  <button type="button" id="app-btn-clear" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700">Limpar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Espelho em Tempo Real do localStorage -->
+            <div class="lg:col-span-6 rounded-2xl bg-slate-900 border border-slate-800 p-5 text-slate-100 flex flex-col space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-mono font-bold text-amber-400">localStorage.getItem("guia_demo_lista_v1")</span>
+                <span id="app-bytes" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 bytes</span>
+              </div>
+              <p class="text-[11px] text-slate-400">String JSON bruta gravada no disco neste exato instante. Adicione itens e recarregue o navegador (<kbd class="px-1 bg-slate-800 rounded">F5</kbd>) para comprovar:</p>
+              <pre id="app-raw-storage" class="flex-1 font-mono text-xs bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-emerald-300 whitespace-pre-wrap break-all overflow-auto max-h-48"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MÓDULO 6: SEGURANÇA, BOAS PRÁTICAS & QUIZ                 -->
+      <!-- ========================================================= -->
+      <section id="mod-seguranca-quiz" class="module-panel hidden space-y-6">
+        <!-- Segurança e Boas Práticas -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div>
+            <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 mb-2">Módulo 6</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Segurança, Limitações e Autoavaliação</h2>
+          </div>
+
+          <div class="p-4 rounded-xl bg-red-50 border border-red-200 space-y-1.5">
+            <h3 class="text-sm font-bold text-red-800">Alerta de Segurança: Nunca armazene dados sensíveis no localStorage</h3>
+            <p class="text-xs sm:text-sm text-red-900 leading-relaxed">
+              Qualquer script JavaScript em execução na página (incluindo bibliotecas de terceiros ou um script injetado via ataque <strong>XSS</strong>) tem acesso irrestrito de leitura ao <code class="font-mono bg-white/80 px-1 rounded">localStorage</code>. Por isso, <strong>nunca</strong> grave senhas, tokens de sessão críticos (JWT de longa duração) ou dados pessoais sensíveis — para autenticação, prefira <em>Cookies</em> configurados com as flags <code class="font-mono bg-white/80 px-1 rounded">HttpOnly</code>, <code class="font-mono bg-white/80 px-1 rounded">Secure</code> e <code class="font-mono bg-white/80 px-1 rounded">SameSite</code>.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">1. Centralize e versione chaves</div>
+              <p class="text-slate-600">Declare constantes como <code class="font-mono text-xs bg-white px-1 rounded border">const CHAVE_STORAGE = "app_itens_v1";</code> para facilitar migrações de schema sem quebrar dados antigos.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">2. Sincronização entre abas</div>
+              <p class="text-slate-600">O navegador dispara o evento <code class="font-mono text-xs bg-white px-1 rounded border">window.addEventListener("storage", fn)</code> nas demais abas abertas da mesma origem quando o <code class="font-mono text-xs">localStorage</code> muda.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Interativo -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold text-slate-900">Quiz de Fixação</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Verifique seu domínio sobre Web Storage API, JSON e tratamento de erros.</p>
+            </div>
+            <span id="quiz-score" class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold shrink-0">0 / 5 acertos</span>
+          </div>
+
+          <div id="quiz-container" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- Navegação Anterior / Próximo -->
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" id="btn-prev" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+          ← Módulo Anterior
+        </button>
+        <button type="button" id="btn-next" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-sm font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+          Próximo Módulo →
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-slate-200 bg-white py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Guia Interativo — Web Storage API (localStorage) &amp; JSON</span>
+      <span>Inspecione em tempo real via DevTools (<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-slate-700">F12</kbd> &rarr; Application &rarr; Local Storage)</span>
+    </div>
+  </footer>
+
+  <script>
+    /* =====================================================================
+       CAMADA DE STORAGE SEGURA (com fallback em memória caso iframe bloqueie)
+       ===================================================================== */
+    const memoryFallback = new Map();
+    let storageDisponivel = true;
+
+    try {
+      const teste = "__teste_storage__";
+      localStorage.setItem(teste, "1");
+      localStorage.removeItem(teste);
+    } catch (e) {
+      storageDisponivel = false;
+    }
+
+    const SafeStorage = {
+      getItem: function (key) {
+        if (storageDisponivel) return localStorage.getItem(key);
+        return memoryFallback.has(key) ? memoryFallback.get(key) : null;
+      },
+      setItem: function (key, value) {
+        if (storageDisponivel) {
+          localStorage.setItem(key, String(value));
+        } else {
+          memoryFallback.set(key, String(value));
+        }
+      },
+      removeItem: function (key) {
+        if (storageDisponivel) {
+          localStorage.removeItem(key);
+        } else {
+          memoryFallback.delete(key);
+        }
+      },
+      keys: function () {
+        if (storageDisponivel) return Object.keys(localStorage);
+        return Array.from(memoryFallback.keys());
+      },
+    };
+
+    /* =====================================================================
+       CONFIGURAÇÃO DOS MÓDULOS E QUESTÕES DO QUIZ
+       ===================================================================== */
+    const MODULOS = [
+      { id: "arquitetura", titulo: "1. Arquitetura & Origem" },
+      { id: "crud", titulo: "2. Operações CRUD" },
+      { id: "json", titulo: "3. JSON & Serialização" },
+      { id: "resiliencia", titulo: "4. Resiliência (try/catch)" },
+      { id: "pratica", titulo: "5. Prática Persistente" },
+      { id: "seguranca-quiz", titulo: "6. Segurança & Quiz" },
+    ];
+
+    const QUIZ_QUESTOES = [
+      {
+        id: "q1",
+        pergunta: "1. O que acontece se executarmos localStorage.setItem('item', { nome: 'Arroz' }) sem usar JSON.stringify()?",
+        opcoes: [
+          { texto: "O navegador serializa o objeto automaticamente em JSON válido.", correta: false },
+          { texto: "O objeto é convertido implicitamente para a string \"[object Object]\", perdendo seus atributos.", correta: true },
+          { texto: "É lançada imediatamente uma exceção TypeError.", correta: false },
+        ],
+      },
+      {
+        id: "q2",
+        pergunta: "2. Qual é o valor retornado por localStorage.getItem('chave_inexistente')?",
+        opcoes: [
+          { texto: "null", correta: true },
+          { texto: "undefined", correta: false },
+          { texto: "[] (array vazio)", correta: false },
+        ],
+      },
+      {
+        id: "q3",
+        pergunta: "3. Qual a principal diferença de ciclo de vida entre localStorage e sessionStorage?",
+        opcoes: [
+          { texto: "sessionStorage aceita objetos nativos sem JSON.stringify().", correta: false },
+          { texto: "sessionStorage é enviado automaticamente nos cabeçalhos HTTP.", correta: false },
+          { texto: "sessionStorage tem escopo restrito à aba atual e é descartado ao fechá-la; localStorage persiste entre sessões.", correta: true },
+        ],
+      },
+      {
+        id: "q4",
+        pergunta: "4. Por que devemos envolver JSON.parse(localStorage.getItem(CHAVE)) em um bloco try / catch?",
+        opcoes: [
+          { texto: "Porque JSON.parse() lança SyntaxError se a string armazenada estiver corrompida ou fora do padrão JSON.", correta: true },
+          { texto: "Porque localStorage.getItem() é uma operação assíncrona baseada em Promise.", correta: false },
+          { texto: "Porque JSON.parse() não consegue converter arrays de objetos.", correta: false },
+        ],
+      },
+      {
+        id: "q5",
+        pergunta: "5. Por que NÃO é recomendado armazenar tokens críticos de autenticação ou senhas no localStorage?",
+        opcoes: [
+          { texto: "Porque o localStorage apaga os dados automaticamente após 5 minutos.", correta: false },
+          { texto: "Porque qualquer script JS na página (incluindo ataques XSS) pode ler o localStorage diretamente.", correta: true },
+          { texto: "Porque o localStorage envia todas as chaves em texto puro no cabeçalho HTTP.", correta: false },
+        ],
+      },
+    ];
+
+    let moduloAtualIdx = 0;
+    const visitados = new Set(["arquitetura"]);
+    const acertosQuiz = {};
+
+    /* =====================================================================
+       UTILITÁRIOS: TOAST E CÓPIA PARA ÁREA DE TRANSFERÊNCIA
+       ===================================================================== */
+    function mostrarToast(texto, tipo) {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const estilos = {
+        sucesso: "bg-emerald-600 text-white",
+        aviso: "bg-amber-600 text-white",
+        info: "bg-slate-900 text-white",
+      };
+      el.className = "pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 " + (estilos[tipo] || estilos.info);
+      el.textContent = texto;
+      container.appendChild(el);
+
+      setTimeout(function () {
+        el.classList.add("opacity-0", "translate-y-2");
+        setTimeout(function () { el.remove(); }, 300);
+      }, 2200);
+    }
+
+    function copiarTexto(texto) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = texto;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        mostrarToast("Código copiado para a área de transferência!", "sucesso");
+      } catch (err) {
+        mostrarToast("Não foi possível copiar automaticamente.", "aviso");
+      }
+    }
+
+    document.addEventListener("click", function (event) {
+      const btn = event.target.closest(".copy-btn");
+      if (!btn) return;
+      const alvo = document.getElementById(btn.dataset.copyTarget);
+      if (alvo) copiarTexto(alvo.textContent);
+    });
+
+    /* =====================================================================
+       NAVEGAÇÃO E PROGRESSO
+       ===================================================================== */
+    function atualizarProgresso() {
+      const total = MODULOS.length + QUIZ_QUESTOES.length;
+      const acertos = Object.values(acertosQuiz).filter(Boolean).length;
+      const pct = Math.round(((visitados.size + acertos) / total) * 100);
+
+      document.getElementById("progress-bar").style.width = pct + "%";
+      document.getElementById("progress-text").textContent = pct + "% concluído";
+      document.getElementById("quiz-score").textContent = acertos + " / " + QUIZ_QUESTOES.length + " acertos";
+    }
+
+    function renderizarNavegacao() {
+      const desktopNav = document.getElementById("desktop-nav");
+      const mobileNav = document.getElementById("mobile-nav");
+      desktopNav.innerHTML = "";
+      mobileNav.innerHTML = "";
+
+      MODULOS.forEach(function (mod, idx) {
+        const ativo = idx === moduloAtualIdx;
+
+        const btnD = document.createElement("button");
+        btnD.type = "button";
+        btnD.className = "w-full text-left px-3 py-2.5 rounded-xl text-sm transition-colors " +
+          (ativo ? "bg-teal-50 text-teal-700 font-semibold" : "text-slate-600 hover:bg-slate-50 font-medium");
+        btnD.textContent = mod.titulo;
+        btnD.addEventListener("click", function () { irParaModulo(idx); });
+        desktopNav.appendChild(btnD);
+
+        const btnM = document.createElement("button");
+        btnM.type = "button";
+        btnM.className = "px-3 py-1.5 rounded-lg text-xs transition-colors " +
+          (ativo ? "bg-teal-600 text-white font-semibold" : "bg-slate-100 text-slate-600 font-medium");
+        btnM.textContent = mod.titulo;
+        btnM.addEventListener("click", function () { irParaModulo(idx); });
+        mobileNav.appendChild(btnM);
+      });
+    }
+
+    function irParaModulo(idx) {
+      if (idx < 0 || idx >= MODULOS.length) return;
+      moduloAtualIdx = idx;
+      const idAtual = MODULOS[idx].id;
+      visitados.add(idAtual);
+
+      document.querySelectorAll(".module-panel").forEach(function (sec) {
+        sec.classList.toggle("hidden", sec.id !== "mod-" + idAtual);
+      });
+
+      document.getElementById("btn-prev").disabled = idx === 0;
+      document.getElementById("btn-next").disabled = idx === MODULOS.length - 1;
+
+      renderizarNavegacao();
+      atualizarProgresso();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("btn-prev").addEventListener("click", function () { irParaModulo(moduloAtualIdx - 1); });
+    document.getElementById("btn-next").addEventListener("click", function () { irParaModulo(moduloAtualIdx + 1); });
+
+    /* =====================================================================
+       MÓDULO 1: SIMULADOR SAME-ORIGIN POLICY
+       ===================================================================== */
+    function avaliarSameOrigin() {
+      const urlA = document.getElementById("sop-url-a").value.trim();
+      const urlB = document.getElementById("sop-url-b").value.trim();
+      const box = document.getElementById("sop-result");
+
+      try {
+        const a = new URL(urlA);
+        const b = new URL(urlB);
+        const mesma = a.origin === b.origin;
+
+        if (mesma) {
+          box.className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs sm:text-sm";
+          box.textContent = "MESMA ORIGEM (" + a.origin + ") — Compartilham exatamente o mesmo localStorage, mesmo com caminhos diferentes.";
+        } else {
+          const motivos = [];
+          if (a.protocol !== b.protocol) motivos.push("protocolo (" + a.protocol + " vs " + b.protocol + ")");
+          if (a.hostname !== b.hostname) motivos.push("domínio (" + a.hostname + " vs " + b.hostname + ")");
+          if (a.port !== b.port) motivos.push("porta (" + (a.port || "padrão") + " vs " + (b.port || "padrão") + ")");
+
+          box.className = "p-4 rounded-xl border border-red-200 bg-red-50 text-red-900 text-xs sm:text-sm";
+          box.textContent = "ORIGENS DIFERENTES (" + a.origin + " ≠ " + b.origin + ") — localStorage isolado devido a diferença de: " + motivos.join(", ") + ".";
+        }
+      } catch (e) {
+        box.className = "p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs sm:text-sm";
+        box.textContent = "Digite URLs completas válidas (incluindo http:// ou https://).";
+      }
+    }
+
+    document.getElementById("sop-url-a").addEventListener("input", avaliarSameOrigin);
+    document.getElementById("sop-url-b").addEventListener("input", avaliarSameOrigin);
+
+    const SOP_PRESETS = {
+      mesma: ["https://meusite.edu.br:443/labs/lab01", "https://meusite.edu.br/labs/lab02"],
+      porta: ["http://localhost:3000/index.html", "http://localhost:5500/index.html"],
+      protocolo: ["http://meusite.edu.br/", "https://meusite.edu.br/"],
+      subdominio: ["https://app.meusite.edu.br/", "https://admin.meusite.edu.br/"],
+    };
+
+    document.querySelectorAll(".sop-preset").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const par = SOP_PRESETS[btn.dataset.sopPreset];
+        if (!par) return;
+        document.getElementById("sop-url-a").value = par[0];
+        document.getElementById("sop-url-b").value = par[1];
+        avaliarSameOrigin();
+      });
+    });
+
+    /* =====================================================================
+       MÓDULO 2: PLAYGROUND CRUD REAL DO LOCALSTORAGE
+       ===================================================================== */
+    const CRUD_PREFIX = "lab_";
+
+    function renderizarTabelaCrud() {
+      const tbody = document.getElementById("crud-table-body");
+      tbody.innerHTML = "";
+
+      const chaves = SafeStorage.keys().filter(function (k) {
+        return k.startsWith(CRUD_PREFIX);
+      }).sort();
+
+      document.getElementById("crud-count-badge").textContent = chaves.length + (chaves.length === 1 ? " chave" : " chaves");
+
+      if (chaves.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 3;
+        td.className = "p-6 text-center text-slate-500";
+        td.textContent = 'Nenhuma chave com prefixo "lab_" gravada. Use setItem() ao lado.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      chaves.forEach(function (chaveCompleta) {
+        const valor = SafeStorage.getItem(chaveCompleta);
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-900/60";
+
+        const tdK = document.createElement("td");
+        tdK.className = "p-2.5 text-teal-300 break-all";
+        tdK.textContent = chaveCompleta;
+
+        const tdV = document.createElement("td");
+        tdV.className = "p-2.5 text-emerald-300 break-all";
+        tdV.textContent = '"' + valor + '"';
+
+        const tdA = document.createElement("td");
+        tdA.className = "p-2.5 text-right";
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "text-[11px] font-semibold text-red-400 hover:text-red-300";
+        btnDel.textContent = "remover";
+        btnDel.addEventListener("click", function () {
+          SafeStorage.removeItem(chaveCompleta);
+          document.getElementById("crud-last-cmd").textContent = 'localStorage.removeItem("' + chaveCompleta + '");';
+          document.getElementById("crud-last-ret").textContent = "// retorno: undefined";
+          renderizarTabelaCrud();
+        });
+
+        tdA.appendChild(btnDel);
+        tr.append(tdK, tdV, tdA);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function obterChaveCrud() {
+      const raw = document.getElementById("crud-key").value.trim();
+      if (!raw) return "";
+      return raw.startsWith(CRUD_PREFIX) ? raw : CRUD_PREFIX + raw;
+    }
+
+    document.getElementById("btn-crud-set").addEventListener("click", function () {
+      const chave = obterChaveCrud();
+      const valor = document.getElementById("crud-val").value;
+      if (!chave) {
+        mostrarToast("Informe um nome de chave.", "aviso");
+        return;
+      }
+      SafeStorage.setItem(chave, valor);
+      document.getElementById("crud-last-cmd").textContent = 'localStorage.setItem("' + chave + '", "' + valor + '");';
+      document.getElementById("crud-last-ret").textContent = "// gravado com sucesso";
+      renderizarTabelaCrud();
+    });
+
+    document.getElementById("btn-crud-get").addEventListener("click", function () {
+      const chave = obterChaveCrud();
+      if (!chave) {
+        mostrarToast("Informe um nome de chave.", "aviso");
+        return;
+      }
+      const res = SafeStorage.getItem(chave);
+      document.getElementById("crud-last-cmd").textContent = 'localStorage.getItem("' + chave + '");';
+      document.getElementById("crud-last-ret").textContent = res === null
+        ? "// retorno: null (chave não encontrada)"
+        : '// retorno: "' + res + '" (typeof: string)';
+    });
+
+    document.getElementById("btn-crud-remove").addEventListener("click", function () {
+      const chave = obterChaveCrud();
+      if (!chave) return;
+      SafeStorage.removeItem(chave);
+      document.getElementById("crud-last-cmd").textContent = 'localStorage.removeItem("' + chave + '");';
+      document.getElementById("crud-last-ret").textContent = "// chave removida";
+      renderizarTabelaCrud();
+    });
+
+    document.getElementById("btn-crud-clear").addEventListener("click", function () {
+      SafeStorage.keys().filter(function (k) { return k.startsWith(CRUD_PREFIX); }).forEach(function (k) {
+        SafeStorage.removeItem(k);
+      });
+      document.getElementById("crud-last-cmd").textContent = "// Todas as chaves 'lab_*' foram removidas.";
+      document.getElementById("crud-last-ret").textContent = "";
+      renderizarTabelaCrud();
+      mostrarToast("Sandbox de localStorage limpo.", "info");
+    });
+
+    /* =====================================================================
+       MÓDULO 3: TESTADOR DE JSON.PARSE
+       ===================================================================== */
+    const JSON_PRESETS = {
+      valido: '[\n  { "nome": "Arroz", "preco": 28.5, "quantidade": 2 },\n  { "nome": "Café", "preco": 19.9, "quantidade": 1 }\n]',
+      aspas: "{\n  'nome': 'Arroz',\n  'preco': 28.5\n}",
+      virgula: '[\n  { "nome": "Arroz", "preco": 28.5, }\n]',
+    };
+
+    function testarJsonParse() {
+      const texto = document.getElementById("json-input").value;
+      const box = document.getElementById("json-output-box");
+
+      try {
+        const parsed = JSON.parse(texto);
+        const tipo = Array.isArray(parsed) ? "Array (" + parsed.length + " elementos)" : typeof parsed;
+        box.className = "flex-1 p-3.5 rounded-xl bg-slate-900 border border-emerald-700 font-mono text-xs text-emerald-300 overflow-auto whitespace-pre-wrap";
+        box.textContent = "// JSON Válido! Tipo retornado: " + tipo + "\n" + JSON.stringify(parsed, null, 2);
+      } catch (erro) {
+        box.className = "flex-1 p-3.5 rounded-xl bg-red-950 border border-red-800 font-mono text-xs text-red-200 overflow-auto whitespace-pre-wrap";
+        box.textContent = "Uncaught " + erro.name + ":\n" + erro.message + "\n\n// Dica: verifique aspas duplas e vírgulas finais.";
+      }
+    }
+
+    document.getElementById("json-input").addEventListener("input", testarJsonParse);
+    document.querySelectorAll(".json-preset").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.getElementById("json-input").value = JSON_PRESETS[btn.dataset.jsonPreset];
+        testarJsonParse();
+      });
+    });
+
+    /* =====================================================================
+       MÓDULO 4: SIMULADOR DE TOLERÂNCIA A FALHAS
+       ===================================================================== */
+    const FAULT_SCENARIOS = {
+      null: {
+        unsafe: "JSON.parse(null) retorna null.\nAo executar itens.length -> TypeError: Cannot read properties of null!",
+        safe: "if (!dadosSalvos) return [];\n// Retorno seguro: [] (aplicação inicia vazia sem erro)",
+      },
+      corrupt: {
+        unsafe: 'JSON.parse("{invalido") lança:\nSyntaxError: Expected property name...\n// Script interrompido!',
+        safe: "catch (erro) captura o SyntaxError,\nregistra console.error(erro)\ne retorna [] como fallback seguro.",
+      },
+      "wrong-type": {
+        unsafe: 'JSON.parse("123") retorna o número 123.\nAo executar itens.push(...) -> TypeError: itens.push is not a function!',
+        safe: "Array.isArray(123) === false\n// Descarta tipo inválido e retorna [] com segurança.",
+      },
+      valid: {
+        unsafe: 'Retorna [{ nome: "Arroz", preco: 25.5 }]\n// Funciona apenas no "caminho feliz".',
+        safe: 'Array.isArray(listaConvertida) === true\n// Retorna [{ nome: "Arroz", preco: 25.5 }] pronto para uso.',
+      },
+    };
+
+    document.getElementById("fault-btns").addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-fault]");
+      if (!btn) return;
+      const cena = FAULT_SCENARIOS[btn.dataset.fault];
+      if (!cena) return;
+
+      const elUnsafe = document.getElementById("fault-unsafe");
+      const elSafe = document.getElementById("fault-safe");
+      elUnsafe.textContent = cena.unsafe;
+      elUnsafe.className = "font-mono text-xs p-3 rounded-lg min-h-[76px] whitespace-pre-wrap " +
+        (btn.dataset.fault === "valid" ? "bg-slate-900 text-emerald-300" : "bg-red-950 text-red-200");
+
+      elSafe.textContent = cena.safe;
+      elSafe.className = "font-mono text-xs p-3 rounded-lg min-h-[76px] whitespace-pre-wrap bg-slate-900 text-emerald-300";
+    });
+
+    /* =====================================================================
+       MÓDULO 5: MINI LISTA PERSISTENTE REAL
+       ===================================================================== */
+    const DEMO_STORAGE_KEY = "guia_demo_lista_v1";
+
+    function carregarDemoItens() {
+      try {
+        const salvo = SafeStorage.getItem(DEMO_STORAGE_KEY);
+        if (!salvo) return [];
+        const parsed = JSON.parse(salvo);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarDemoItens(lista) {
+      try {
+        SafeStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(lista));
+      } catch (e) {
+        mostrarToast("Erro ao gravar no localStorage.", "aviso");
+      }
+    }
+
+    let demoLista = carregarDemoItens();
+
+    function atualizarMiniApp() {
+      const ul = document.getElementById("app-lista");
+      ul.innerHTML = "";
+      let total = 0;
+
+      if (demoLista.length === 0) {
+        const li = document.createElement("li");
+        li.className = "text-center text-xs text-slate-400 py-5 border border-dashed border-slate-300 rounded-xl bg-white";
+        li.textContent = "Lista vazia. Adicione itens e pressione F5 para testar a persistência.";
+        ul.appendChild(li);
+      } else {
+        for (let i = 0; i < demoLista.length; i++) {
+          const item = demoLista[i];
+          total += item.preco;
+
+          const li = document.createElement("li");
+          li.className = "flex items-center justify-between px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm";
+
+          const sNome = document.createElement("span");
+          sNome.className = "font-medium text-slate-800";
+          sNome.textContent = item.nome;
+
+          const sPreco = document.createElement("span");
+          sPreco.className = "font-mono text-xs font-semibold text-teal-700";
+          sPreco.textContent = "R$ " + item.preco.toFixed(2);
+
+          li.append(sNome, sPreco);
+          ul.appendChild(li);
+        }
+      }
+
+      document.getElementById("app-total").textContent = "R$ " + total.toFixed(2);
+
+      const raw = SafeStorage.getItem(DEMO_STORAGE_KEY);
+      document.getElementById("app-raw-storage").textContent = raw === null ? "null (chave ainda não criada)" : raw;
+      const bytes = raw ? new Blob([raw]).size : 0;
+      document.getElementById("app-bytes").textContent = bytes + " bytes";
+    }
+
+    document.getElementById("app-btn-add").addEventListener("click", function () {
+      const nomeEl = document.getElementById("app-nome");
+      const precoEl = document.getElementById("app-preco");
+      const msgEl = document.getElementById("app-msg");
+
+      const nome = nomeEl.value.trim();
+      const preco = Number(precoEl.value);
+
+      if (nome === "" || Number.isNaN(preco) || preco <= 0) {
+        msgEl.textContent = "Informe nome válido e preço maior que zero.";
+        return;
+      }
+
+      msgEl.textContent = "";
+      demoLista.push({ nome: nome, preco: preco });
+      salvarDemoItens(demoLista);
+      nomeEl.value = "";
+      precoEl.value = "";
+      nomeEl.focus();
+      atualizarMiniApp();
+    });
+
+    document.getElementById("app-btn-undo").addEventListener("click", function () {
+      if (demoLista.length === 0) return;
+      demoLista.pop();
+      salvarDemoItens(demoLista);
+      atualizarMiniApp();
+    });
+
+    document.getElementById("app-btn-clear").addEventListener("click", function () {
+      demoLista = [];
+      salvarDemoItens(demoLista);
+      atualizarMiniApp();
+    });
+
+    /* =====================================================================
+       MÓDULO 6: QUIZ DE FIXAÇÃO
+       ===================================================================== */
+    function renderizarQuiz() {
+      const container = document.getElementById("quiz-container");
+      container.innerHTML = "";
+
+      QUIZ_QUESTOES.forEach(function (q) {
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5";
+
+        const pergunta = document.createElement("p");
+        pergunta.className = "text-sm font-bold text-slate-900";
+        pergunta.textContent = q.pergunta;
+
+        const opcoesBox = document.createElement("div");
+        opcoesBox.className = "space-y-2";
+
+        const feedback = document.createElement("div");
+        feedback.className = "hidden text-xs font-semibold px-3 py-2 rounded-lg";
+
+        q.opcoes.forEach(function (op) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm text-slate-700 transition-colors";
+          btn.textContent = op.texto;
+
+          btn.addEventListener("click", function () {
+            opcoesBox.querySelectorAll("button").forEach(function (b) {
+              b.classList.remove("border-emerald-500", "bg-emerald-50", "border-red-400", "bg-red-50");
+            });
+            feedback.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-red-50", "text-red-700");
+
+            if (op.correta) {
+              btn.classList.add("border-emerald-500", "bg-emerald-50");
+              feedback.classList.add("bg-emerald-50", "text-emerald-800");
+              feedback.textContent = "Correto! Conceito consolidado.";
+              acertosQuiz[q.id] = true;
+            } else {
+              btn.classList.add("border-red-400", "bg-red-50");
+              feedback.classList.add("bg-red-50", "text-red-700");
+              feedback.textContent = "Incorreto. Revise o módulo correspondente e tente novamente.";
+            }
+            atualizarProgresso();
+          });
+
+          opcoesBox.appendChild(btn);
+        });
+
+        card.append(pergunta, opcoesBox, feedback);
+        container.appendChild(card);
+      });
+    }
+
+    /* =====================================================================
+       INICIALIZAÇÃO
+       ===================================================================== */
+    window.addEventListener("DOMContentLoaded", function () {
+      irParaModulo(0);
+      avaliarSameOrigin();
+      renderizarTabelaCrud();
+      testarJsonParse();
+      atualizarMiniApp();
+      renderizarQuiz();
+    });
+  </script>
+</body>
+</html>
