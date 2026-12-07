@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Material Didático Interativo — Promises e async / await em JavaScript</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+  <!-- Toast de Notificação (substitui alert/confirm) -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl border border-slate-700">
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Barra de Progresso de Leitura no Topo -->
+  <div class="fixed top-0 left-0 right-0 z-40 h-1 bg-slate-200">
+    <div id="reading-progress" class="h-full bg-indigo-600 transition-all duration-150" style="width: 0%"></div>
+  </div>
+
+  <!-- Cabeçalho Mobile -->
+  <header class="sticky top-1 z-30 lg:hidden bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold">JS</span>
+      <span class="font-bold text-sm text-slate-900 truncate">Promises &amp; async/await</span>
+    </div>
+    <button type="button" id="btn-mobile-menu" aria-label="Abrir sumário" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+      Sumário
+    </button>
+  </header>
+
+  <!-- Drawer Mobile -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+    <div id="mobile-backdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <aside class="relative w-72 max-w-[85vw] h-full bg-white p-5 overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+        <span class="font-bold text-slate-900 text-sm">Sumário do Guia</span>
+        <button type="button" id="btn-close-mobile" class="rounded-lg px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700">Fechar</button>
+      </div>
+      <nav id="mobile-nav" class="space-y-1 text-sm"></nav>
+    </aside>
+  </div>
+
+  <!-- Layout Principal: Sidebar Desktop + Conteúdo -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Sidebar Fixa Desktop -->
+      <aside class="hidden lg:block lg:col-span-3 sticky top-8 rounded-2xl bg-white border border-slate-200 p-5 shadow-sm max-h-[calc(100vh-4rem)] overflow-y-auto">
+        <div class="flex items-center gap-2.5 mb-4 pb-4 border-b border-slate-200">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-sky-600 text-white font-mono text-xs font-bold shadow-sm">ES+</span>
+          <div>
+            <div class="text-sm font-extrabold text-slate-900 leading-tight">Promises &amp; async/await</div>
+            <div class="text-xs text-slate-500">Material Didático Interativo</div>
+          </div>
+        </div>
+        <nav id="desktop-nav" class="space-y-1 text-sm" aria-label="Sumário da aula"></nav>
+        <div class="mt-6 pt-4 border-t border-slate-200">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Laboratórios Incluídos</p>
+          <ul class="text-xs text-slate-600 space-y-1.5">
+            <li>• Máquina de Estados &amp; Estoque</li>
+            <li>• Pipeline <code class="font-mono">.then/.catch</code></li>
+            <li>• Event Loop (3 cenários reais)</li>
+            <li>• Corrida <code class="font-mono">Promise.all</code> &amp; Combinadores</li>
+            <li>• Micro-exercício <code class="font-mono">aguardar(ms)</code></li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Coluna Principal de Conteúdo -->
+      <main class="lg:col-span-9 space-y-10 min-w-0">
+
+        <!-- =============================================================== -->
+        <!-- CAPA / VISÃO GERAL                                              -->
+        <!-- =============================================================== -->
+        <section id="introducao" class="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-md border border-slate-800">
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span class="rounded-full bg-indigo-500/20 border border-indigo-400/30 px-3 py-1 text-xs font-semibold text-indigo-200">
+              JavaScript Assíncrono • Guia Completo
+            </span>
+            <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-300">
+              Teoria + Simuladores ao Vivo
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Promises, Sequência de Execução e <span class="text-emerald-400">async / await</span>
+          </h1>
+          <p class="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+            Uma requisição HTTP pode levar de 80 ms a 5 segundos (ou falhar). Como o JavaScript no navegador executa em <strong>thread única</strong> (<em>single-threaded</em>), esperar a rede de forma bloqueante congelaria cliques, rolagem e animações. Este material explica passo a passo como <strong>Promises</strong>, o <strong>Event Loop</strong> e <strong><code class="font-mono text-emerald-300">async / await</code></strong> resolvem esse desafio.
+          </p>
+
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <a href="#modulo-1" class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3.5 transition">
+              <div class="text-xs font-bold text-sky-300 uppercase">Módulo 1</div>
+              <div class="text-sm font-semibold mt-0.5">Anatomia &amp; Estados</div>
+              <div class="text-xs text-slate-300 mt-0.5"><code class="font-mono">pending</code>, <code class="font-mono">fulfilled</code>, <code class="font-mono">rejected</code> e executor síncrono</div>
+            </a>
+            <a href="#modulo-2" class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3.5 transition">
+              <div class="text-xs font-bold text-indigo-300 uppercase">Módulo 2</div>
+              <div class="text-sm font-semibold mt-0.5">Encadeamento &amp; Erros</div>
+              <div class="text-xs text-slate-300 mt-0.5"><em>Chaining</em>, <em>flattening</em> e recuperação com fallback</div>
+            </a>
+            <a href="#modulo-3" class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3.5 transition">
+              <div class="text-xs font-bold text-emerald-300 uppercase">Módulo 3</div>
+              <div class="text-sm font-semibold mt-0.5">Call Stack &amp; Event Loop</div>
+              <div class="text-xs text-slate-300 mt-0.5">Simulador passo a passo (Microtask vs. Macrotask)</div>
+            </a>
+            <a href="#modulo-4" class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3.5 transition">
+              <div class="text-xs font-bold text-amber-300 uppercase">Módulo 4</div>
+              <div class="text-sm font-semibold mt-0.5">async / await &amp; Combinadores</div>
+              <div class="text-xs text-slate-300 mt-0.5"><code class="font-mono">try/catch</code>, <code class="font-mono">Promise.all</code> e loops assíncronos</div>
+            </a>
+            <a href="#modulo-5" class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3.5 transition">
+              <div class="text-xs font-bold text-rose-300 uppercase">Módulo 5</div>
+              <div class="text-sm font-semibold mt-0.5">Prática &amp; AbortController</div>
+              <div class="text-xs text-slate-300 mt-0.5">Promisificação, <code class="font-mono">aguardar(ms)</code> e cancelamento</div>
+            </a>
+            <a href="#modulo-6" class="rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 p-3.5 transition">
+              <div class="text-xs font-bold text-purple-300 uppercase">Módulo 6</div>
+              <div class="text-sm font-semibold mt-0.5">Quiz de Fixação</div>
+              <div class="text-xs text-slate-300 mt-0.5">6 desafios práticos com correção comentada</div>
+            </a>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- MÓDULO 1: ANATOMIA, ESTADOS E CRIAÇÃO DE PROMISES               -->
+        <!-- =============================================================== -->
+        <article id="modulo-1" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-sky-100 text-sky-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Módulo 1</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">1. Anatomia Interna e Ciclo de Vida de uma Promise</h2>
+            <p class="text-sm text-slate-600 mt-1">Uma Promise não é uma thread paralela: é um objeto nativo que funciona como um protocolo/recibo para o resultado futuro de uma operação assíncrona.</p>
+          </div>
+
+          <!-- Estrutura Interna -->
+          <section id="anatomia" class="space-y-4">
+            <h3 class="text-lg font-bold text-slate-900">1.1 O que existe por baixo dos panos?</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <div class="font-mono font-bold text-indigo-700 mb-1">[[PromiseState]]</div>
+                <p class="text-slate-600 leading-relaxed">Inicia em <code class="font-mono">"pending"</code> e pode transitar <strong>uma única vez</strong> para <code class="font-mono">"fulfilled"</code> ou <code class="font-mono">"rejected"</code>.</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <div class="font-mono font-bold text-indigo-700 mb-1">[[PromiseResult]]</div>
+                <p class="text-slate-600 leading-relaxed">Inicia como <code class="font-mono">undefined</code> e armazena o valor entregue a <code class="font-mono">resolve(valor)</code> ou o erro entregue a <code class="font-mono">reject(erro)</code>.</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <div class="font-mono font-bold text-indigo-700 mb-1">Lista de Reações</div>
+                <p class="text-slate-600 leading-relaxed">Guarda os callbacks registrados via <code class="font-mono">.then()</code>, <code class="font-mono">.catch()</code> e <code class="font-mono">.finally()</code> para enviá-los à <strong>Microtask Queue</strong> quando o estado mudar.</p>
+              </div>
+            </div>
+
+            <!-- Alerta: Executor Síncrono + Imutabilidade -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div class="rounded-xl bg-amber-50 border-l-4 border-amber-500 p-4 text-amber-950">
+                <strong class="block font-bold mb-1">Detalhe Crítico: O Executor é SÍNCRONO</strong>
+                Ao escrever <code class="font-mono">new Promise((resolve, reject) =&gt; { ... })</code>, o corpo do executor roda <strong>imediatamente na Call Stack</strong>. Apenas os callbacks de <code class="font-mono">.then()</code>/<code class="font-mono">.catch()</code>/<code class="font-mono">.finally()</code> são assíncronos.
+              </div>
+              <div class="rounded-xl bg-indigo-50 border-l-4 border-indigo-500 p-4 text-indigo-950">
+                <strong class="block font-bold mb-1">Regra de Ouro: Imutabilidade (Settled)</strong>
+                Após sair de <code class="font-mono">pending</code>, o estado e o valor da Promise <strong>nunca mais mudam</strong>. Além disso, chamar <code class="font-mono">reject()</code> não interrompe a função: use <code class="font-mono">return</code> logo em seguida.
+              </div>
+            </div>
+          </section>
+
+          <!-- Laboratório 1: Máquina de Estados + Exemplo Prático verificarEstoque -->
+          <section id="lab-estados" class="space-y-4 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">1.2 Laboratório: Estados e Simulação de <code class="font-mono text-indigo-600">verificarEstoque()</code></h3>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- Máquina de Estados -->
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Teste de Imutabilidade</span>
+                  <button type="button" id="btn-pm-reset" class="rounded-lg bg-white border border-slate-300 hover:bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">Nova Promise</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div id="st-pending" class="rounded-xl border-2 border-amber-500 bg-amber-50 p-2.5 transition-all">
+                    <div class="font-mono text-xs font-bold text-amber-800">pending</div>
+                    <div class="text-[11px] text-amber-700">Inicial</div>
+                  </div>
+                  <div id="st-fulfilled" class="rounded-xl border-2 border-slate-200 bg-white p-2.5 opacity-45 transition-all">
+                    <div class="font-mono text-xs font-bold text-emerald-800">fulfilled</div>
+                    <div class="text-[11px] text-emerald-700">.then()</div>
+                  </div>
+                  <div id="st-rejected" class="rounded-xl border-2 border-slate-200 bg-white p-2.5 opacity-45 transition-all">
+                    <div class="font-mono text-xs font-bold text-rose-800">rejected</div>
+                    <div class="text-[11px] text-rose-700">.catch()</div>
+                  </div>
+                </div>
+
+                <div class="flex gap-2">
+                  <button type="button" id="btn-pm-resolve" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-semibold transition">resolve(valor)</button>
+                  <button type="button" id="btn-pm-reject" class="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 text-xs font-semibold transition">reject(Error)</button>
+                </div>
+
+                <div id="pm-log" class="rounded-xl bg-slate-900 text-slate-100 p-3.5 font-mono text-xs space-y-1 min-h-[96px]"></div>
+              </div>
+
+              <!-- Exemplo Real: verificarEstoque -->
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Execução Real (Latência 900ms)</span>
+                  <h4 class="text-sm font-bold text-slate-900 mt-0.5"><code class="font-mono">verificarEstoque("Teclado", qtd)</code> — Estoque = 5</h4>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <label for="estoque-qtd" class="text-xs font-semibold text-slate-700">Quantidade:</label>
+                  <input type="number" id="estoque-qtd" value="2" class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs font-semibold" />
+                  <button type="button" id="btn-run-estoque" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-3.5 py-1.5 text-xs font-semibold transition">Executar</button>
+                  <button type="button" id="btn-estoque-err" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 px-2.5 py-1.5 text-xs font-semibold">Testar qtd = 8</button>
+                </div>
+
+                <div id="estoque-log" class="rounded-xl bg-slate-950 text-slate-100 p-3.5 font-mono text-xs space-y-1 min-h-[120px] max-h-[160px] overflow-y-auto">
+                  <div class="text-slate-500">// Clique em Executar para observar a ordem 1 → 4 → 2 → 3...</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- MÓDULO 2: ENCADEAMENTO, PROPAGAÇÃO E RECUPERAÇÃO DE ERROS       -->
+        <!-- =============================================================== -->
+        <article id="modulo-2" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-indigo-100 text-indigo-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Módulo 2</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">2. Encadeamento (<em>Chaining</em>), Propagação e Recuperação de Erros</h2>
+            <p class="text-sm text-slate-600 mt-1">Todo <code class="font-mono">.then()</code> retorna uma <strong>nova Promise</strong>. Isso permite construir pipelines lineares sem aninhamento horizontal (<em>Callback Hell</em>).</p>
+          </div>
+
+          <!-- Exemplo Chaining + Flattening -->
+          <div class="code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+            <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300 border-b border-slate-800">
+              <span class="font-mono">chaining_flattening.js</span>
+              <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-200 transition">Copiar</button>
+            </div>
+            <pre class="p-4 text-xs sm:text-sm font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>autenticar("ana@empresa.com")
+  .then((usuario) => {
+    console.log("1. Autenticado:", usuario.email);
+    // Retornar outra Promise faz o próximo .then() aguardar (flattening)!
+    return buscarPedidos(usuario.id);
+  })
+  .then((pedidos) => {
+    console.log("2. Pedidos recebidos:", pedidos.length);
+    // Retornar um valor comum envolve automaticamente em Promise.resolve(...)
+    return pedidos.reduce((soma, p) => soma + p.valor, 0);
+  })
+  .then((total) => {
+    console.log(`3. Total gasto: R$ ${total.toFixed(2)}`);
+  })
+  .catch((erro) => {
+    // Captura falhas de QUALQUER etapa acima
+    console.error("Erro no fluxo:", erro.message);
+  });</code></pre>
+          </div>
+
+          <!-- Simulador Interativo de Propagação e Recuperação (.catch Fallback) -->
+          <section id="lab-pipeline" class="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Simulador de Fluxo de Erros</span>
+                <h3 class="text-base font-bold text-slate-900">Propagação de Exceções e Recuperação no <code class="font-mono">.catch()</code></h3>
+                <p class="text-xs text-slate-600 mt-0.5">Veja quais blocos executam e quais são pulados quando ocorre um <code class="font-mono">throw</code> e quando o <code class="font-mono">.catch()</code> retorna um valor de fallback.</p>
+              </div>
+              <button type="button" id="btn-run-pipe" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-semibold transition self-start sm:self-center">
+                Executar Cadeia
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <label class="flex items-center justify-between rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 font-semibold">
+                <span>1º <code class="font-mono">.then(n =&gt; ...)</code> com <code class="font-mono">n = 10</code>:</span>
+                <select id="pipe-step1" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 font-mono text-xs">
+                  <option value="throw" selected>throw new Error("Limite!")</option>
+                  <option value="ok">return n * 2 (20)</option>
+                </select>
+              </label>
+              <label class="flex items-center justify-between rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 font-semibold">
+                <span>Comportamento do <code class="font-mono">.catch()</code>:</span>
+                <select id="pipe-catch" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 font-mono text-xs">
+                  <option value="fallback" selected>return 0 (Recupera o fluxo!)</option>
+                  <option value="rethrow">throw erro (Propaga falha)</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="pipe-visual" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 font-mono text-xs">
+              <!-- Blocos renderizados via JS -->
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- MÓDULO 3: SEQUÊNCIA DE EXECUÇÃO (CALL STACK E EVENT LOOP)       -->
+        <!-- =============================================================== -->
+        <article id="modulo-3" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <span class="inline-block rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Módulo 3 • Simulador Passo a Passo</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-2">3. Sequência de Execução: Call Stack, Microtasks e Macrotasks</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                Regra do Event Loop: só pega tarefas das filas quando a <strong>Call Stack</strong> esvazia, e drena <strong>100% da Microtask Queue</strong> (Promises / <code class="font-mono">await</code>) antes de executar <strong>1 Macrotask</strong> (<code class="font-mono">setTimeout</code>).
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-sc="executor" class="sc-btn rounded-xl px-3 py-2 text-xs font-semibold bg-indigo-600 text-white shadow-sm transition">
+                Cenário A: Executor Síncrono
+              </button>
+              <button type="button" data-sc="microVsMacro" class="sc-btn rounded-xl px-3 py-2 text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                Cenário B: Micro vs Macro
+              </button>
+              <button type="button" data-sc="asyncLoop" class="sc-btn rounded-xl px-3 py-2 text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                Cenário C: async / await
+              </button>
+            </div>
+          </div>
+
+          <!-- Controles -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-el-prev" class="rounded-xl bg-white border border-slate-300 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">← Anterior</button>
+              <button type="button" id="btn-el-next" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5 text-xs font-semibold text-white">Próximo Passo →</button>
+              <button type="button" id="btn-el-play" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white">▶ Auto-Play</button>
+              <button type="button" id="btn-el-reset" class="rounded-xl bg-slate-200 hover:bg-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">Reiniciar</button>
+            </div>
+            <span id="el-counter" class="font-mono text-xs font-bold text-slate-600">Passo 1 / 1</span>
+          </div>
+
+          <!-- Painel Visual do Simulador -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 flex flex-col gap-3">
+              <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <div class="bg-slate-900 px-4 py-2 text-xs font-mono font-semibold text-slate-200 border-b border-slate-800 flex justify-between">
+                  <span id="el-filename">cenario_a.js</span>
+                  <span class="text-indigo-300 font-sans font-normal">Linha ativa destacada</span>
+                </div>
+                <div id="el-code" class="p-3 font-mono text-xs leading-relaxed overflow-x-auto"></div>
+              </div>
+              <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-4">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">Explicação do Passo</div>
+                <p id="el-explanation" class="text-xs sm:text-sm text-indigo-950 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div id="el-box-stack" class="rounded-xl bg-slate-900 border-2 border-slate-800 p-3.5 flex flex-col justify-between min-h-[165px] transition-all">
+                <div class="flex justify-between text-xs font-bold uppercase text-indigo-300 mb-2">
+                  <span>Call Stack (LIFO)</span><span class="font-mono text-[10px] text-slate-400">Topo ↑</span>
+                </div>
+                <div id="el-vis-stack" class="flex flex-col-reverse gap-1.5 min-h-[95px]"></div>
+              </div>
+
+              <div id="el-box-micro" class="rounded-xl bg-slate-900 border-2 border-slate-800 p-3.5 flex flex-col min-h-[165px] transition-all">
+                <div class="flex justify-between text-xs font-bold uppercase text-emerald-300 mb-2">
+                  <span>Microtask Queue</span><span class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px]">Prioridade 1</span>
+                </div>
+                <div id="el-vis-micro" class="flex flex-col gap-1.5 flex-1"></div>
+              </div>
+
+              <div id="el-box-macro" class="rounded-xl bg-slate-900 border-2 border-slate-800 p-3.5 flex flex-col min-h-[120px] transition-all">
+                <div class="flex justify-between text-xs font-bold uppercase text-amber-300 mb-2">
+                  <span>Task Queue (Macro)</span><span class="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px]">Prioridade 2</span>
+                </div>
+                <div id="el-vis-macro" class="flex flex-col gap-1.5 flex-1"></div>
+              </div>
+
+              <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 flex flex-col min-h-[120px]">
+                <div class="text-xs font-bold uppercase text-slate-400 mb-2">Console (Saída Real)</div>
+                <div id="el-vis-console" class="font-mono text-xs text-emerald-300 space-y-1 flex-1"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- MÓDULO 4: ASYNC / AWAIT, COMBINADORES E LOOPS                   -->
+        <!-- =============================================================== -->
+        <article id="modulo-4" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Módulo 4 • ES2017+</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">4. <code class="font-mono text-indigo-600">async</code> e <code class="font-mono text-indigo-600">await</code>, Combinadores e Loops</h2>
+            <p class="text-sm text-slate-600 mt-1">Açúcar sintático sobre Promises que transforma cadeias de <code class="font-mono">.then()</code> em código sequencial legível com <code class="font-mono">try / catch / finally</code>.</p>
+          </div>
+
+          <!-- Definições -->
+          <section id="definicao-async-await" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-4 space-y-2">
+              <div class="font-mono font-bold text-indigo-800">Palavra-chave: async</div>
+              <ul class="list-disc list-inside text-slate-700 space-y-1.5 leading-relaxed">
+                <li>Habilita o uso de <code class="font-mono">await</code> dentro da função ou método.</li>
+                <li><strong>Sempre retorna uma Promise:</strong> <code class="font-mono">return 42</code> vira automaticamente <code class="font-mono">Promise.resolve(42)</code>.</li>
+                <li>Um <code class="font-mono">throw new Error(...)</code> lá dentro vira uma Promise <code class="font-mono">rejected</code>.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-2">
+              <div class="font-mono font-bold text-emerald-800">Operador: await</div>
+              <ul class="list-disc list-inside text-slate-700 space-y-1.5 leading-relaxed">
+                <li><strong>Suspende apenas a função <code class="font-mono">async</code> atual</strong>, liberando a Call Stack para o navegador.</li>
+                <li>Desembrulha o valor resolvido ou lança exceção em caso de rejeição (capturável via <code class="font-mono">try/catch</code>).</li>
+                <li>Em ES Modules (<code class="font-mono">type="module"</code>), também funciona na raiz do arquivo (<strong>Top-Level <code class="font-mono">await</code></strong>).</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Comparativo .then() vs async/await com fetch e response.ok -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-amber-300 border-b border-slate-800">
+                <span class="font-mono font-bold">Com .then() / .catch() / .finally()</span>
+                <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2 py-1 text-xs text-slate-200">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>function carregarComThen() {
+  fetch("https://jsonplaceholder.typicode.com/users/1")
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then((usuario) => console.log("Usuário:", usuario.name))
+    .catch((erro) => console.error("Erro:", erro.message))
+    .finally(() => console.log("Fim da requisição."));
+}</code></pre>
+            </div>
+
+            <div class="code-block rounded-xl overflow-hidden border border-indigo-900 bg-slate-950">
+              <div class="flex items-center justify-between bg-indigo-950 px-4 py-2 text-xs text-emerald-300 border-b border-indigo-900">
+                <span class="font-mono font-bold">Com async / await + try / catch / finally</span>
+                <button type="button" class="btn-copy rounded-lg bg-indigo-900 hover:bg-indigo-800 px-2 py-1 text-xs text-indigo-100">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>async function carregarComAsyncAwait() {
+  try {
+    const response = await fetch("https://jsonplaceholder.typicode.com/users/1");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const usuario = await response.json();
+    console.log("Usuário:", usuario.name);
+  } catch (erro) {
+    console.error("Erro:", erro.message);
+  } finally {
+    console.log("Fim da requisição.");
+  }
+}</code></pre>
+            </div>
+          </section>
+
+          <!-- Corrida Visual + Combinadores -->
+          <section id="lab-combinadores" class="space-y-5 pt-4 border-t border-slate-100">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-purple-700">Performance na Prática</span>
+                  <h3 class="text-base font-bold text-slate-900">Sequencial (<code class="font-mono">await</code> + <code class="font-mono">await</code>) vs. Paralelo (<code class="font-mono">Promise.all</code>)</h3>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-race-seq" class="rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white px-3.5 py-2 text-xs font-semibold transition">Sequencial (~1.6s)</button>
+                  <button type="button" id="btn-race-par" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-3.5 py-2 text-xs font-semibold transition">Promise.all (~0.8s)</button>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 text-xs font-mono">
+                <div>
+                  <div class="flex justify-between mb-1"><span>Requisição A (800ms)</span><span id="race-a-txt" class="text-slate-500">pronto</span></div>
+                  <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div id="race-a-bar" class="h-full bg-indigo-600" style="width: 0%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span>Requisição B (800ms)</span><span id="race-b-txt" class="text-slate-500">pronto</span></div>
+                  <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div id="race-b-bar" class="h-full bg-sky-500" style="width: 0%"></div></div>
+                </div>
+              </div>
+              <div id="race-result" class="rounded-lg bg-white border border-slate-200 px-3.5 py-2.5 font-mono text-xs text-slate-700">Clique acima para comparar os tempos reais.</div>
+            </div>
+
+            <!-- Combinadores ao vivo -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Combinadores Estáticos</span>
+                  <h3 class="text-base font-bold text-slate-900">Compare <code class="font-mono">all</code>, <code class="font-mono">allSettled</code>, <code class="font-mono">race</code> e <code class="font-mono">any</code></h3>
+                </div>
+                <button type="button" id="btn-run-comb" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 text-xs font-semibold transition self-start sm:self-center">Simular Combinadores</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label class="flex items-center justify-between rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 font-semibold">
+                  <span>Promise A (250ms):</span>
+                  <select id="comb-a" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 font-mono text-xs">
+                    <option value="ok" selected>resolve("A")</option>
+                    <option value="err">reject("Erro A")</option>
+                  </select>
+                </label>
+                <label class="flex items-center justify-between rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 font-semibold">
+                  <span>Promise B (600ms):</span>
+                  <select id="comb-b" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 font-mono text-xs">
+                    <option value="ok">resolve("B")</option>
+                    <option value="err" selected>reject("Erro B")</option>
+                  </select>
+                </label>
+              </div>
+              <div id="comb-output" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
+                <div class="rounded-xl bg-slate-900 text-slate-300 p-3 sm:col-span-2">Clique em "Simular Combinadores" para testar os 4 comportamentos lado a lado.</div>
+              </div>
+            </div>
+
+            <!-- Erros Comuns em Loops -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs font-mono">
+              <div class="rounded-xl bg-rose-50 border border-rose-200 p-4">
+                <div class="font-sans font-bold text-rose-800 mb-2">❌ forEach ignora await</div>
+                <pre class="bg-slate-950 text-rose-200 p-3 rounded-lg overflow-x-auto"><code>ids.forEach(async (id) =&gt; {
+  await salvar(id); // Não espera!
+});</code></pre>
+              </div>
+              <div class="rounded-xl bg-amber-50 border border-amber-200 p-4">
+                <div class="font-sans font-bold text-amber-900 mb-2">✅ Sequencial: for...of</div>
+                <pre class="bg-slate-950 text-amber-100 p-3 rounded-lg overflow-x-auto"><code>for (const id of ids) {
+  await salvar(id); // Um por vez
+}</code></pre>
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
+                <div class="font-sans font-bold text-emerald-900 mb-2">🚀 Paralelo: Promise.all + map</div>
+                <pre class="bg-slate-950 text-emerald-100 p-3 rounded-lg overflow-x-auto"><code>await Promise.all(
+  ids.map((id) =&gt; salvar(id))
+);</code></pre>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- MÓDULO 5: PROMISIFICAÇÃO, MICRO-EXERCÍCIO E ABORTCONTROLLER     -->
+        <!-- =============================================================== -->
+        <article id="modulo-5" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-8">
+          <div class="border-b border-slate-200 pb-4">
+            <span class="inline-block rounded-lg bg-rose-100 text-rose-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Módulo 5 • Prática &amp; Padrões Reais</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-2">5. Promisificação (<code class="font-mono text-indigo-600">aguardar</code>) e Cancelamento (<code class="font-mono text-indigo-600">AbortController</code>)</h2>
+            <p class="text-sm text-slate-600 mt-1">Quando realmente escrevemos <code class="font-mono">new Promise</code> no dia a dia e como cancelar requisições HTTP antigas para evitar <em>race conditions</em>.</p>
+          </div>
+
+          <!-- Micro-exercício Interativo: aguardar(ms) -->
+          <section id="micro-exercicio" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-7 code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300 border-b border-slate-800">
+                <span class="font-mono">micro_exercicio_aguardar.js</span>
+                <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-200">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>// Promisificação do setTimeout com validação
+function aguardar(ms) {
+  return new Promise((resolve, reject) => {
+    if (ms < 0) {
+      reject(new Error("O tempo em ms não pode ser negativo."));
+      return;
+    }
+    setTimeout(() => resolve(`Aguardou ${ms}ms`), ms);
+  });
+}
+
+async function simularCarregamento(ms) {
+  console.log("Buscando dados...");
+  try {
+    const msg = await aguardar(ms);
+    console.log("Dados prontos!", msg);
+  } catch (erro) {
+    console.error("Erro capturado:", erro.message);
+  }
+}</code></pre>
+            </div>
+
+            <div class="lg:col-span-5 rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Testador do Micro-exercício</span>
+              <p class="text-xs text-slate-600">Execute <code class="font-mono">simularCarregamento(ms)</code> com valor positivo ou negativo para testar o <code class="font-mono">try / catch</code>:</p>
+              <div class="flex items-center gap-2">
+                <input type="number" id="aguardar-ms" value="1200" class="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs font-semibold" />
+                <button type="button" id="btn-run-aguardar" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-3.5 py-1.5 text-xs font-semibold">Executar</button>
+                <button type="button" id="btn-aguardar-neg" class="rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 px-2.5 py-1.5 text-xs font-semibold">-500ms</button>
+              </div>
+              <div id="aguardar-log" class="rounded-xl bg-slate-950 text-slate-100 p-3 font-mono text-xs space-y-1 min-h-[105px]">
+                <div class="text-slate-500">// Saída aparecerá aqui...</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- AbortController -->
+          <section id="abort-controller" class="space-y-3 pt-4 border-t border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">5.2 Cancelando Requisições com <code class="font-mono text-indigo-600">AbortController</code></h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Promises nativamente não possuem método <code class="font-mono">.cancel()</code>. Em campos de busca em tempo real, se o usuário digitar rápido, uma resposta antiga mais lenta pode sobrescrever a busca mais recente (<em>race condition</em>). O <code class="font-mono">AbortController</code> resolve isso abortando a requisição anterior com segurança:
+            </p>
+            <div class="code-block rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+              <div class="flex items-center justify-between bg-slate-900 px-4 py-2 text-xs text-slate-300 border-b border-slate-800">
+                <span class="font-mono">busca_com_abort_controller.js</span>
+                <button type="button" class="btn-copy rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-200">Copiar</button>
+              </div>
+              <pre class="p-4 text-xs font-mono text-slate-100 overflow-x-auto leading-relaxed"><code>let controllerAtual = null;
+
+async function buscarComCancelamento(termo) {
+  if (controllerAtual) controllerAtual.abort(); // Cancela a requisição anterior
+  controllerAtual = new AbortController();
+
+  try {
+    const response = await fetch(`/api/itens?q=${encodeURIComponent(termo)}`, {
+      signal: controllerAtual.signal
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } catch (erro) {
+    if (erro.name === "AbortError") return; // Cancelamento intencional, não é falha
+    console.error("Erro real na busca:", erro.message);
+  }
+}</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- =============================================================== -->
+        <!-- MÓDULO 6: QUIZ DE AUTOAVALIAÇÃO                                 -->
+        <!-- =============================================================== -->
+        <section id="modulo-6" class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <span class="inline-block rounded-lg bg-purple-100 text-purple-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wide">Módulo 6 • Fixação</span>
+              <h2 class="text-2xl font-extrabold text-slate-900 mt-2">6. Quiz de Autoavaliação</h2>
+              <p class="text-sm text-slate-600 mt-1">Valide seu domínio sobre Promises, Event Loop e <code class="font-mono">async / await</code>.</p>
+            </div>
+            <div id="quiz-score" class="rounded-xl bg-indigo-50 border border-indigo-200 px-4 py-2 text-sm font-bold text-indigo-800 self-start sm:self-center">
+              Acertos: 0 / 6
+            </div>
+          </div>
+
+          <div id="quiz-container" class="space-y-4"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-500 border-t border-slate-200 mt-6">
+    Material Didático Interativo — Promises, Event Loop e async/await em JavaScript Moderno.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPTS INTERATIVOS                                                   -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. Toast e Cópia Segura (execCommand — compatível com iFrame)
+    // -------------------------------------------------------------------------
+    const toastEl = document.querySelector("#toast");
+    const toastMsgEl = document.querySelector("#toast-msg");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastMsgEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      toastEl.classList.add("flex");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+        toastEl.classList.remove("flex");
+      }, 2400);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Trecho de código copiado!");
+      } catch (e) {
+        showToast("Não foi possível copiar automaticamente.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.querySelectorAll(".code-block").forEach((block) => {
+      const btn = block.querySelector(".btn-copy");
+      const codeEl = block.querySelector("code");
+      if (btn && codeEl) {
+        btn.addEventListener("click", () => copyText(codeEl.textContent));
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. Sumário (Desktop + Mobile Drawer) e Barra de Progresso
+    // -------------------------------------------------------------------------
+    const tocItems = [
+      { id: "introducao", label: "Visão Geral", isGroup: true },
+      { id: "modulo-1", label: "1. Anatomia & Estados", isGroup: true },
+      { id: "anatomia", label: "1.1 Por baixo dos panos" },
+      { id: "lab-estados", label: "1.2 Lab: Estados & Estoque" },
+      { id: "modulo-2", label: "2. Encadeamento & Erros", isGroup: true },
+      { id: "lab-pipeline", label: "Lab: Pipeline .then/.catch" },
+      { id: "modulo-3", label: "3. Call Stack & Event Loop", isGroup: true },
+      { id: "modulo-4", label: "4. async/await & Combinadores", isGroup: true },
+      { id: "definicao-async-await", label: "Definição de async e await" },
+      { id: "lab-combinadores", label: "Lab: Corrida & Combinadores" },
+      { id: "modulo-5", label: "5. Prática & AbortController", isGroup: true },
+      { id: "micro-exercicio", label: "Micro-exercício aguardar(ms)" },
+      { id: "abort-controller", label: "AbortController" },
+      { id: "modulo-6", label: "6. Quiz de Fixação", isGroup: true }
+    ];
+
+    const desktopNav = document.querySelector("#desktop-nav");
+    const mobileNav = document.querySelector("#mobile-nav");
+    const mobileDrawer = document.querySelector("#mobile-drawer");
+
+    function closeDrawer() {
+      mobileDrawer.classList.add("hidden");
+    }
+
+    function fillNav(container, shouldClose) {
+      tocItems.forEach((item) => {
+        const a = document.createElement("a");
+        a.href = `#${item.id}`;
+        a.textContent = item.label;
+        a.className = item.isGroup
+          ? "block rounded-lg px-2.5 py-1.5 font-bold text-slate-900 hover:bg-indigo-50 hover:text-indigo-700 mt-1.5 transition"
+          : "block rounded-lg pl-5 pr-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition";
+        if (shouldClose) a.addEventListener("click", closeDrawer);
+        container.appendChild(a);
+      });
+    }
+
+    fillNav(desktopNav, false);
+    fillNav(mobileNav, true);
+
+    document.querySelector("#btn-mobile-menu").addEventListener("click", () => mobileDrawer.classList.remove("hidden"));
+    document.querySelector("#btn-close-mobile").addEventListener("click", closeDrawer);
+    document.querySelector("#mobile-backdrop").addEventListener("click", closeDrawer);
+
+    const progressBar = document.querySelector("#reading-progress");
+    window.addEventListener("scroll", () => {
+      const top = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = `${max > 0 ? Math.min(100, Math.round((top / max) * 100)) : 0}%`;
+    });
+
+    // -------------------------------------------------------------------------
+    // 3. Módulo 1: Máquina de Estados + verificarEstoque
+    // -------------------------------------------------------------------------
+    let pmState = "pending";
+    const stPending = document.querySelector("#st-pending");
+    const stFulfilled = document.querySelector("#st-fulfilled");
+    const stRejected = document.querySelector("#st-rejected");
+    const pmLog = document.querySelector("#pm-log");
+
+    function appendLine(container, text, cls = "text-slate-200") {
+      const div = document.createElement("div");
+      div.className = cls;
+      div.textContent = text;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderPm() {
+      stPending.className = pmState === "pending"
+        ? "rounded-xl border-2 border-amber-500 bg-amber-50 p-2.5 shadow-sm transition-all"
+        : "rounded-xl border-2 border-slate-200 bg-white p-2.5 opacity-45 transition-all";
+      stFulfilled.className = pmState === "fulfilled"
+        ? "rounded-xl border-2 border-emerald-500 bg-emerald-50 p-2.5 shadow-sm transition-all"
+        : "rounded-xl border-2 border-slate-200 bg-white p-2.5 opacity-45 transition-all";
+      stRejected.className = pmState === "rejected"
+        ? "rounded-xl border-2 border-rose-500 bg-rose-50 p-2.5 shadow-sm transition-all"
+        : "rounded-xl border-2 border-slate-200 bg-white p-2.5 opacity-45 transition-all";
+    }
+
+    function resetPm() {
+      pmState = "pending";
+      pmLog.textContent = "";
+      appendLine(pmLog, "new Promise(...) → [[PromiseState]]: pending", "text-amber-300");
+      renderPm();
+    }
+
+    document.querySelector("#btn-pm-resolve").addEventListener("click", () => {
+      if (pmState !== "pending") {
+        appendLine(pmLog, `⚠️ resolve() ignorado: já settled (${pmState})!`, "text-amber-400");
+        return;
+      }
+      pmState = "fulfilled";
+      appendLine(pmLog, 'resolve({ id: 1, nome: "Ana" }) → fulfilled', "text-emerald-400");
+      renderPm();
+    });
+
+    document.querySelector("#btn-pm-reject").addEventListener("click", () => {
+      if (pmState !== "pending") {
+        appendLine(pmLog, `⚠️ reject() ignorado: já settled (${pmState})!`, "text-amber-400");
+        return;
+      }
+      pmState = "rejected";
+      appendLine(pmLog, 'reject(new Error("Falha")) → rejected', "text-rose-400");
+      renderPm();
+    });
+
+    document.querySelector("#btn-pm-reset").addEventListener("click", resetPm);
+    resetPm();
+
+    // Exemplo real: verificarEstoque
+    const estoqueQtd = document.querySelector("#estoque-qtd");
+    const estoqueLog = document.querySelector("#estoque-log");
+    const btnRunEstoque = document.querySelector("#btn-run-estoque");
+
+    function verificarEstoque(produto, quantidade) {
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          const disponivel = 5;
+          if (Number.isNaN(quantidade) || quantidade <= 0) {
+            reject(new Error("Quantidade inválida. Informe valor > 0."));
+            return;
+          }
+          if (quantidade > disponivel) {
+            reject(new Error(`Estoque insuficiente de ${produto} (disponível: ${disponivel}).`));
+            return;
+          }
+          resolve({ produto, quantidade });
+        }, 900);
+      });
+    }
+
+    btnRunEstoque.addEventListener("click", () => {
+      const qtd = Number(estoqueQtd.value);
+      estoqueLog.textContent = "";
+      btnRunEstoque.disabled = true;
+
+      appendLine(estoqueLog, "1. Iniciando verificação...", "text-sky-300");
+      const p = verificarEstoque("Teclado Mecânico", qtd);
+      appendLine(estoqueLog, "→ Retorno imediato: Promise { <pending> }", "text-amber-300");
+
+      p.then((res) => appendLine(estoqueLog, `2. Sucesso (.then): ${res.quantidade}x ${res.produto} reservado!`, "text-emerald-400"))
+       .catch((err) => appendLine(estoqueLog, `2. Falha (.catch): ${err.message}`, "text-rose-400"))
+       .finally(() => {
+         appendLine(estoqueLog, "3. Encerrado (.finally): loading ocultado.", "text-indigo-300");
+         btnRunEstoque.disabled = false;
+       });
+
+      appendLine(estoqueLog, "4. Interface livre enquanto a Web API aguarda 900ms!", "text-slate-300");
+    });
+
+    document.querySelector("#btn-estoque-err").addEventListener("click", () => {
+      estoqueQtd.value = "8";
+      btnRunEstoque.click();
+    });
+
+    // -------------------------------------------------------------------------
+    // 4. Módulo 2: Simulador de Pipeline (.then / .catch fallback)
+    // -------------------------------------------------------------------------
+    const pipeStep1 = document.querySelector("#pipe-step1");
+    const pipeCatch = document.querySelector("#pipe-catch");
+    const pipeVisual = document.querySelector("#pipe-visual");
+
+    function runPipelineSim() {
+      const step1Fails = pipeStep1.value === "throw";
+      const catchRecovers = pipeCatch.value === "fallback";
+
+      const nodes = [
+        { name: "Promise.resolve(10)", status: "run", out: "valor: 10" },
+        {
+          name: "1º .then(n)",
+          status: step1Fails ? "err" : "run",
+          out: step1Fails ? 'throw Error("Limite!")' : "return 20"
+        },
+        {
+          name: "2º .then(dobro)",
+          status: step1Fails ? "skip" : "run",
+          out: step1Fails ? "PULADO (erro ativo)" : "recebeu 20"
+        },
+        {
+          name: ".catch(erro)",
+          status: !step1Fails ? "skip" : catchRecovers ? "recover" : "err",
+          out: !step1Fails
+            ? "PULADO (sem erro)"
+            : catchRecovers
+              ? "return 0 (fallback!)"
+              : "relançou erro"
+        },
+        {
+          name: "3º .then(seguro)",
+          status: step1Fails && !catchRecovers ? "skip" : "run",
+          out: step1Fails && !catchRecovers
+            ? "PULADO (rejeitada)"
+            : `executou com ${step1Fails ? "0" : "20"}!`
+        }
+      ];
+
+      const styles = {
+        run: "bg-emerald-50 border-emerald-400 text-emerald-900",
+        recover: "bg-sky-50 border-sky-400 text-sky-900",
+        err: "bg-rose-50 border-rose-400 text-rose-900",
+        skip: "bg-slate-100 border-slate-300 text-slate-500 opacity-70"
+      };
+
+      pipeVisual.textContent = "";
+      nodes.forEach((n) => {
+        const card = document.createElement("div");
+        card.className = `rounded-xl border-2 p-3 space-y-1 ${styles[n.status]}`;
+        const title = document.createElement("div");
+        title.className = "font-bold";
+        title.textContent = n.name;
+        const out = document.createElement("div");
+        out.className = "text-[11px]";
+        out.textContent = n.out;
+        card.append(title, out);
+        pipeVisual.appendChild(card);
+      });
+    }
+
+    document.querySelector("#btn-run-pipe").addEventListener("click", runPipelineSim);
+    pipeStep1.addEventListener("change", runPipelineSim);
+    pipeCatch.addEventListener("change", runPipelineSim);
+    runPipelineSim();
+
+    // -------------------------------------------------------------------------
+    // 5. Módulo 3: Simulador Call Stack & Event Loop (3 Cenários do Guia)
+    // -------------------------------------------------------------------------
+    const elScenarios = {
+      executor: {
+        filename: "cenario_a_executor_sincrono.js",
+        code: [
+          'console.log("1. Início");',
+          'const p = new Promise((resolve) => {',
+          '  console.log("2. Dentro do executor");',
+          '  resolve("4. Valor no .then");',
+          '  console.log("3. Após resolve()");',
+          '});',
+          'p.then((msg) => console.log(msg));',
+          'console.log("5. Fim síncrono");'
+        ],
+        steps: [
+          { line: 1, stack: ["main()", 'console.log("1")'], micro: [], macro: [], out: ["1. Início"], active: "stack", exp: "Executa sincronamente na Call Stack e imprime '1. Início'." },
+          { line: 3, stack: ["main()", "new Promise(executor)", 'console.log("2")'], micro: [], macro: [], out: ["1. Início", "2. Dentro do executor"], active: "stack", exp: "O executor de new Promise roda IMEDIATAMENTE e de forma síncrona na Call Stack!" },
+          { line: 4, stack: ["main()", "new Promise(executor)", "resolve(...)"], micro: [], macro: [], out: ["1. Início", "2. Dentro do executor"], active: "stack", exp: "resolve() muda [[PromiseState]] para 'fulfilled', mas NÃO interrompe a execução da função." },
+          { line: 5, stack: ["main()", "new Promise(executor)", 'console.log("3")'], micro: [], macro: [], out: ["1. Início", "2. Dentro do executor", "3. Após resolve()"], active: "stack", exp: "A linha após resolve() ainda roda sincronamente, imprimindo '3. Após resolve()'." },
+          { line: 7, stack: ["main()", "p.then(cb)"], micro: ['cb("4. Valor no .then")'], macro: [], out: ["1. Início", "2. Dentro do executor", "3. Após resolve()"], active: "micro", exp: "Mesmo já resolvida, .then() NUNCA roda síncrono: agenda o callback na Microtask Queue." },
+          { line: 8, stack: ["main()", 'console.log("5")'], micro: ['cb("4. Valor no .then")'], macro: [], out: ["1. Início", "2. Dentro do executor", "3. Após resolve()", "5. Fim síncrono"], active: "stack", exp: "Imprime '5. Fim síncrono'. Em seguida main() termina e a Call Stack fica vazia." },
+          { line: 7, stack: ['cb("4. Valor no .then")'], micro: [], macro: [], out: ["1. Início", "2. Dentro do executor", "3. Após resolve()", "5. Fim síncrono", "4. Valor no .then"], active: "micro", exp: "Event Loop move a Microtask para a pilha vazia! Ordem real: 1 → 2 → 3 → 5 → 4." }
+        ]
+      },
+      microVsMacro: {
+        filename: "cenario_b_microtasks_vs_settimeout.js",
+        code: [
+          'console.log("1. Início");',
+          'setTimeout(() => console.log("5. setTimeout"), 0);',
+          'Promise.resolve()',
+          '  .then(() => console.log("3. Microtask 1"))',
+          '  .then(() => console.log("4. Microtask 2"));',
+          'console.log("2. Fim síncrono");'
+        ],
+        steps: [
+          { line: 1, stack: ["main()", 'console.log("1")'], micro: [], macro: [], out: ["1. Início"], active: "stack", exp: "Imprime '1. Início' na Call Stack." },
+          { line: 2, stack: ["main()", "setTimeout(cb, 0)"], micro: [], macro: ['() => log("5. setTimeout")'], out: ["1. Início"], active: "macro", exp: "Timer de 0ms expira na Web API e envia o callback para a Task Queue (Macrotask)." },
+          { line: 4, stack: ["main()", "Promise.resolve().then(...)"], micro: ['() => log("3. Microtask 1")'], macro: ['() => log("5. setTimeout")'], out: ["1. Início"], active: "micro", exp: "O primeiro .then() entra na Microtask Queue (Prioridade 1)." },
+          { line: 6, stack: ["main()", 'console.log("2")'], micro: ['() => log("3. Microtask 1")'], macro: ['() => log("5. setTimeout")'], out: ["1. Início", "2. Fim síncrono"], active: "stack", exp: "Imprime '2. Fim síncrono' e esvazia a Call Stack." },
+          { line: 4, stack: ['() => log("3. Microtask 1")'], micro: ['() => log("4. Microtask 2")'], macro: ['() => log("5. setTimeout")'], out: ["1. Início", "2. Fim síncrono", "3. Microtask 1"], active: "micro", exp: "Event Loop executa Microtask 1, que ao terminar enfileira Microtask 2 na própria Microtask Queue." },
+          { line: 5, stack: ['() => log("4. Microtask 2")'], micro: [], macro: ['() => log("5. setTimeout")'], out: ["1. Início", "2. Fim síncrono", "3. Microtask 1", "4. Microtask 2"], active: "micro", exp: "O Event Loop drena 100% da Microtask Queue antes de tocar na Macrotask Queue! Por isso '4' roda antes de '5'." },
+          { line: 2, stack: ['() => log("5. setTimeout")'], micro: [], macro: [], out: ["1. Início", "2. Fim síncrono", "3. Microtask 1", "4. Microtask 2", "5. setTimeout"], active: "macro", exp: "Com Microtasks vazias, o setTimeout finalmente executa. Ordem final: 1 → 2 → 3 → 4 → 5." }
+        ]
+      },
+      asyncLoop: {
+        filename: "cenario_c_async_await.js",
+        code: [
+          'async function buscarDados() {',
+          '  console.log("2. Início async (síncrono!)");',
+          '  const dado = await Promise.resolve("4. Dado");',
+          '  console.log(dado);',
+          '}',
+          'console.log("1. Antes");',
+          'buscarDados();',
+          'console.log("3. Depois");'
+        ],
+        steps: [
+          { line: 6, stack: ["main()", 'console.log("1")'], micro: [], macro: [], out: ["1. Antes"], active: "stack", exp: "Imprime '1. Antes' sincronamente." },
+          { line: 2, stack: ["main()", "buscarDados()", 'console.log("2")'], micro: [], macro: [], out: ["1. Antes", "2. Início async (síncrono!)"], active: "stack", exp: "Tudo antes do primeiro 'await' dentro de uma função async executa sincronamente!" },
+          { line: 3, stack: ["main()"], micro: ["Retomar buscarDados() após await"], macro: [], out: ["1. Antes", "2. Início async (síncrono!)"], active: "micro", exp: "Ao atingir 'await', buscarDados() é suspensa e sai da Call Stack. Sua continuação entra na Microtask Queue." },
+          { line: 8, stack: ["main()", 'console.log("3")'], micro: ["Retomar buscarDados() após await"], macro: [], out: ["1. Antes", "2. Início async (síncrono!)", "3. Depois"], active: "stack", exp: "O código externo continua livre, imprime '3. Depois' e libera a Call Stack." },
+          { line: 4, stack: ["buscarDados() [retomada]", "console.log(dado)"], micro: [], macro: [], out: ["1. Antes", "2. Início async (síncrono!)", "3. Depois", "4. Dado"], active: "micro", exp: "O Event Loop retoma buscarDados() da Microtask Queue e imprime '4. Dado'. Ordem: 1 → 2 → 3 → 4." }
+        ]
+      }
+    };
+
+    let elKey = "executor";
+    let elIdx = 0;
+    let elTimer = null;
+
+    const elFilename = document.querySelector("#el-filename");
+    const elCode = document.querySelector("#el-code");
+    const elExp = document.querySelector("#el-explanation");
+    const elCounter = document.querySelector("#el-counter");
+    const elVisStack = document.querySelector("#el-vis-stack");
+    const elVisMicro = document.querySelector("#el-vis-micro");
+    const elVisMacro = document.querySelector("#el-vis-macro");
+    const elVisConsole = document.querySelector("#el-vis-console");
+    const btnElPlay = document.querySelector("#btn-el-play");
+
+    const elBoxes = {
+      stack: document.querySelector("#el-box-stack"),
+      micro: document.querySelector("#el-box-micro"),
+      macro: document.querySelector("#el-box-macro")
+    };
+
+    function pill(txt, cls) {
+      const d = document.createElement("div");
+      d.className = `rounded-lg px-2.5 py-1.5 font-mono text-xs border ${cls}`;
+      d.textContent = txt;
+      return d;
+    }
+
+    function emptyMsg(container, txt) {
+      const d = document.createElement("div");
+      d.className = "font-mono text-xs text-slate-600 italic py-1";
+      d.textContent = txt;
+      container.appendChild(d);
+    }
+
+    function renderEventLoopSim() {
+      const sc = elScenarios[elKey];
+      const st = sc.steps[elIdx];
+      elFilename.textContent = sc.filename;
+      elCounter.textContent = `Passo ${elIdx + 1} / ${sc.steps.length}`;
+      elExp.textContent = st.exp;
+
+      elCode.textContent = "";
+      sc.code.forEach((line, i) => {
+        const active = i + 1 === st.line;
+        const row = document.createElement("div");
+        row.className = `flex px-2 py-0.5 rounded ${active ? "bg-indigo-500/30 border-l-2 border-indigo-400 text-white font-semibold" : "text-slate-400"}`;
+        const n = document.createElement("span");
+        n.className = "w-5 shrink-0 select-none text-right pr-2.5 text-slate-600";
+        n.textContent = String(i + 1);
+        const c = document.createElement("span");
+        c.className = "whitespace-pre";
+        c.textContent = line;
+        row.append(n, c);
+        elCode.appendChild(row);
+      });
+
+      const borderMap = { stack: "border-indigo-400", micro: "border-emerald-400", macro: "border-amber-400" };
+      Object.entries(elBoxes).forEach(([k, box]) => {
+        box.classList.remove("border-indigo-400", "border-emerald-400", "border-amber-400", "border-slate-800");
+        box.classList.add(st.active === k ? borderMap[k] : "border-slate-800");
+      });
+
+      elVisStack.textContent = "";
+      if (!st.stack.length) emptyMsg(elVisStack, "(pilha vazia)");
+      else st.stack.forEach((x) => elVisStack.appendChild(pill(x, "bg-indigo-500/20 border-indigo-400/40 text-indigo-100")));
+
+      elVisMicro.textContent = "";
+      if (!st.micro.length) emptyMsg(elVisMicro, "(fila vazia)");
+      else st.micro.forEach((x) => elVisMicro.appendChild(pill(x, "bg-emerald-500/20 border-emerald-400/40 text-emerald-100")));
+
+      elVisMacro.textContent = "";
+      if (!st.macro.length) emptyMsg(elVisMacro, "(fila vazia)");
+      else st.macro.forEach((x) => elVisMacro.appendChild(pill(x, "bg-amber-500/20 border-amber-400/40 text-amber-100")));
+
+      elVisConsole.textContent = "";
+      if (!st.out.length) emptyMsg(elVisConsole, "// sem saída...");
+      else st.out.forEach((line) => appendLine(elVisConsole, `> ${line}`, "text-emerald-300"));
+    }
+
+    function stopElPlay() {
+      if (elTimer) {
+        clearInterval(elTimer);
+        elTimer = null;
+        btnElPlay.textContent = "▶ Auto-Play";
+      }
+    }
+
+    document.querySelectorAll(".sc-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopElPlay();
+        elKey = btn.dataset.sc;
+        elIdx = 0;
+        document.querySelectorAll(".sc-btn").forEach((b) => {
+          const on = b.dataset.sc === elKey;
+          b.className = on
+            ? "sc-btn rounded-xl px-3 py-2 text-xs font-semibold bg-indigo-600 text-white shadow-sm transition"
+            : "sc-btn rounded-xl px-3 py-2 text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+        });
+        renderEventLoopSim();
+      });
+    });
+
+    document.querySelector("#btn-el-next").addEventListener("click", () => {
+      stopElPlay();
+      if (elIdx < elScenarios[elKey].steps.length - 1) { elIdx++; renderEventLoopSim(); }
+    });
+    document.querySelector("#btn-el-prev").addEventListener("click", () => {
+      stopElPlay();
+      if (elIdx > 0) { elIdx--; renderEventLoopSim(); }
+    });
+    document.querySelector("#btn-el-reset").addEventListener("click", () => {
+      stopElPlay();
+      elIdx = 0;
+      renderEventLoopSim();
+    });
+    btnElPlay.addEventListener("click", () => {
+      if (elTimer) { stopElPlay(); return; }
+      const total = elScenarios[elKey].steps.length;
+      if (elIdx >= total - 1) { elIdx = 0; renderEventLoopSim(); }
+      btnElPlay.textContent = "⏸ Pausar";
+      elTimer = setInterval(() => {
+        if (elIdx < total - 1) { elIdx++; renderEventLoopSim(); }
+        else stopElPlay();
+      }, 1500);
+    });
+    renderEventLoopSim();
+
+    // -------------------------------------------------------------------------
+    // 6. Módulo 4: Corrida Sequencial vs Promise.all + Combinadores
+    // -------------------------------------------------------------------------
+    const btnRaceSeq = document.querySelector("#btn-race-seq");
+    const btnRacePar = document.querySelector("#btn-race-par");
+    const raceABar = document.querySelector("#race-a-bar");
+    const raceBBar = document.querySelector("#race-b-bar");
+    const raceATxt = document.querySelector("#race-a-txt");
+    const raceBTxt = document.querySelector("#race-b-txt");
+    const raceResult = document.querySelector("#race-result");
+
+    function runBar(bar, txt, ms) {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        txt.textContent = "executando...";
+        function frame(now) {
+          const pct = Math.min(100, ((now - start) / ms) * 100);
+          bar.style.width = `${pct}%`;
+          if (pct < 100) requestAnimationFrame(frame);
+          else { txt.textContent = `concluído (${ms}ms)`; resolve(); }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function resetRace() {
+      raceABar.style.width = "0%";
+      raceBBar.style.width = "0%";
+      raceATxt.textContent = "pronto";
+      raceBTxt.textContent = "pronto";
+    }
+
+    btnRaceSeq.addEventListener("click", async () => {
+      btnRaceSeq.disabled = btnRacePar.disabled = true;
+      resetRace();
+      const t0 = performance.now();
+      await runBar(raceABar, raceATxt, 800);
+      await runBar(raceBBar, raceBTxt, 800);
+      raceResult.textContent = `Sequencial: ${Math.round(performance.now() - t0)} ms (tempos somados: 800ms + 800ms).`;
+      btnRaceSeq.disabled = btnRacePar.disabled = false;
+    });
+
+    btnRacePar.addEventListener("click", async () => {
+      btnRaceSeq.disabled = btnRacePar.disabled = true;
+      resetRace();
+      const t0 = performance.now();
+      await Promise.all([runBar(raceABar, raceATxt, 800), runBar(raceBBar, raceBTxt, 800)]);
+      raceResult.textContent = `Promise.all: ${Math.round(performance.now() - t0)} ms (execução paralela!).`;
+      btnRaceSeq.disabled = btnRacePar.disabled = false;
+    });
+
+    // Combinadores
+    const combA = document.querySelector("#comb-a");
+    const combB = document.querySelector("#comb-b");
+    const combOut = document.querySelector("#comb-output");
+    const btnRunComb = document.querySelector("#btn-run-comb");
+
+    function simP(name, ms, ok) {
+      return new Promise((res, rej) => setTimeout(() => (ok ? res(name) : rej(`Erro ${name}`)), ms));
+    }
+
+    btnRunComb.addEventListener("click", async () => {
+      const aOk = combA.value === "ok";
+      const bOk = combB.value === "ok";
+      btnRunComb.disabled = true;
+      combOut.textContent = "";
+      appendLine(combOut, "Executando os 4 combinadores...", "rounded-xl bg-slate-900 text-sky-300 p-3 sm:col-span-2");
+
+      const pair = () => [simP("A", 250, aOk), simP("B", 600, bOk)];
+      const results = await Promise.all([
+        Promise.all(pair()).then((v) => ({ t: "Promise.all", s: "fulfilled", d: JSON.stringify(v), ok: true }))
+          .catch((e) => ({ t: "Promise.all", s: "rejected", d: `Fail-fast: ${e}`, ok: false })),
+        Promise.allSettled(pair()).then((v) => ({ t: "Promise.allSettled", s: "fulfilled", d: JSON.stringify(v), ok: true })),
+        Promise.race(pair()).then((v) => ({ t: "Promise.race", s: "fulfilled", d: `1ª venceu: "${v}"`, ok: true }))
+          .catch((e) => ({ t: "Promise.race", s: "rejected", d: `1ª falhou: "${e}"`, ok: false })),
+        Promise.any(pair()).then((v) => ({ t: "Promise.any", s: "fulfilled", d: `1º sucesso: "${v}"`, ok: true }))
+          .catch(() => ({ t: "Promise.any", s: "rejected", d: "AggregateError (todas falharam)", ok: false }))
+      ]);
+
+      combOut.textContent = "";
+      results.forEach((r) => {
+        const card = document.createElement("div");
+        card.className = `rounded-xl border p-3 ${r.ok ? "bg-emerald-950 border-emerald-700 text-emerald-100" : "bg-rose-950 border-rose-700 text-rose-100"}`;
+        const head = document.createElement("div");
+        head.className = "flex justify-between font-bold mb-1";
+        const s1 = document.createElement("span"); s1.textContent = r.t;
+        const s2 = document.createElement("span"); s2.className = "text-[10px] uppercase bg-black/30 px-1.5 py-0.5 rounded"; s2.textContent = r.s;
+        head.append(s1, s2);
+        const body = document.createElement("div");
+        body.className = "text-[11px] opacity-90 break-words";
+        body.textContent = r.d;
+        card.append(head, body);
+        combOut.appendChild(card);
+      });
+      btnRunComb.disabled = false;
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. Módulo 5: Micro-exercício aguardar(ms)
+    // -------------------------------------------------------------------------
+    const aguardarMs = document.querySelector("#aguardar-ms");
+    const aguardarLog = document.querySelector("#aguardar-log");
+    const btnRunAguardar = document.querySelector("#btn-run-aguardar");
+
+    function aguardar(ms) {
+      return new Promise((resolve, reject) => {
+        if (Number.isNaN(ms) || ms < 0) {
+          reject(new Error("O tempo em ms não pode ser negativo."));
+          return;
+        }
+        setTimeout(() => resolve(`Aguardou ${ms}ms`), ms);
+      });
+    }
+
+    btnRunAguardar.addEventListener("click", async () => {
+      const ms = Number(aguardarMs.value);
+      aguardarLog.textContent = "";
+      btnRunAguardar.disabled = true;
+      appendLine(aguardarLog, "Buscando dados...", "text-sky-300");
+      try {
+        const msg = await aguardar(ms);
+        appendLine(aguardarLog, `Dados prontos! (${msg})`, "text-emerald-400");
+      } catch (erro) {
+        appendLine(aguardarLog, `Erro capturado: ${erro.message}`, "text-rose-400");
+      } finally {
+        btnRunAguardar.disabled = false;
+      }
+    });
+
+    document.querySelector("#btn-aguardar-neg").addEventListener("click", () => {
+      aguardarMs.value = "-500";
+      btnRunAguardar.click();
+    });
+
+    // -------------------------------------------------------------------------
+    // 8. Módulo 6: Quiz de Fixação
+    // -------------------------------------------------------------------------
+    const quizData = [
+      {
+        q: '1. Em new Promise((resolve) => { console.log("A"); resolve("B"); }).then(console.log); console.log("C"); qual é a saída?',
+        options: ["A → B → C", "A → C → B", "C → A → B"],
+        answer: 1,
+        explanation: "O executor de new Promise roda sincronamente ('A'). O .then() vai para a Microtask Queue e só executa após 'C'."
+      },
+      {
+        q: "2. Se um .catch() intercepta um erro e faz 'return 0;', o que acontece com o próximo .then() da cadeia?",
+        options: [
+          "Ele é pulado porque houve um erro antes.",
+          "Ele executa normalmente recebendo o valor 0 (fluxo recuperado).",
+          "O JavaScript lança uma exceção de tipo."
+        ],
+        answer: 1,
+        explanation: "Retornar um valor normal dentro de .catch() devolve uma Promise resolvida, recuperando o restante da cadeia."
+      },
+      {
+        q: "3. Qual a prioridade do Event Loop quando a Call Stack fica vazia?",
+        options: [
+          "Executa primeiro setTimeout(..., 0) e depois as Promises.",
+          "Esvazia 100% da Microtask Queue (Promises / await) antes de pegar uma Macrotask.",
+          "Executa em ordem aleatória conforme a CPU."
+        ],
+        answer: 1,
+        explanation: "Microtasks sempre têm prioridade absoluta sobre Macrotasks (como setTimeout)."
+      },
+      {
+        q: "4. O que retorna a função: async function calc() { return 42; }?",
+        options: [
+          "O número 42 diretamente.",
+          "Uma Promise resolvida com o valor 42.",
+          "undefined."
+        ],
+        answer: 1,
+        explanation: "Toda função marcada com async garante retornar uma Promise."
+      },
+      {
+        q: "5. O que acontece com fetch('/url-inexistente') quando o servidor devolve HTTP 404?",
+        options: [
+          "A Promise é rejeitada automaticamente e entra no catch.",
+          "A Promise é resolvida (fulfilled) com response.ok === false.",
+          "O navegador trava a Call Stack."
+        ],
+        answer: 1,
+        explanation: "fetch só rejeita em falhas de rede/CORS. Erros HTTP 4xx/5xx exigem checar if (!response.ok) throw new Error(...)."
+      },
+      {
+        q: "6. Qual a forma correta de executar requisições em paralelo para um array de IDs e esperar todas terminarem?",
+        options: [
+          "ids.forEach(async (id) => await buscar(id));",
+          "await Promise.all(ids.map((id) => buscar(id)));",
+          "setTimeout(() => ids.map(buscar), 0);"
+        ],
+        answer: 1,
+        explanation: "forEach ignora Promises retornadas. Promise.all(ids.map(...)) dispara todas em paralelo e aguarda o conjunto."
+      }
+    ];
+
+    const quizContainer = document.querySelector("#quiz-container");
+    const quizScore = document.querySelector("#quiz-score");
+    const answers = new Array(quizData.length).fill(null);
+
+    function renderQuiz() {
+      quizContainer.textContent = "";
+      let score = 0;
+
+      quizData.forEach((item, qIdx) => {
+        const chosen = answers[qIdx];
+        if (chosen === item.answer) score++;
+
+        const card = document.createElement("div");
+        card.className = "rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-3";
+
+        const title = document.createElement("p");
+        title.className = "font-bold text-sm text-slate-900";
+        title.textContent = item.q;
+        card.appendChild(title);
+
+        const opts = document.createElement("div");
+        opts.className = "space-y-2";
+
+        item.options.forEach((text, oIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          let cls = "border-slate-200 bg-white hover:bg-slate-100 text-slate-700";
+          if (chosen !== null) {
+            if (oIdx === item.answer) cls = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+            else if (oIdx === chosen) cls = "border-rose-500 bg-rose-50 text-rose-900 font-semibold";
+          }
+          btn.className = `w-full text-left rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm transition ${cls}`;
+          btn.textContent = text;
+          btn.addEventListener("click", () => {
+            answers[qIdx] = oIdx;
+            renderQuiz();
+          });
+          opts.appendChild(btn);
+        });
+        card.appendChild(opts);
+
+        if (chosen !== null) {
+          const fb = document.createElement("div");
+          const ok = chosen === item.answer;
+          fb.className = `rounded-lg px-3 py-2 text-xs sm:text-sm ${ok ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900"}`;
+          fb.textContent = `${ok ? "Correto! " : "Revise este ponto: "}${item.explanation}`;
+          card.appendChild(fb);
+        }
+
+        quizContainer.appendChild(card);
+      });
+
+      quizScore.textContent = `Acertos: ${score} / ${quizData.length}`;
+    }
+
+    renderQuiz();
+  </script>
+</body>
+</html>
