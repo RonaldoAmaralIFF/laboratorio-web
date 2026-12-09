@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Interativo — Ciclo de Requisição e Resposta HTTP</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Transições suaves para o pacote animado na linha do tempo */
+    .packet-transition {
+      transition: left 0.75s cubic-bezier(0.4, 0, 0.2, 1), top 0.75s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+    }
+    /* Animação de pulso suave para o nó ativo */
+    @keyframes nodePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+    }
+    .node-active {
+      animation: nodePulse 1.8s infinite;
+    }
+    /* Barra de rolagem discreta para blocos de código */
+    .code-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 9999px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-sky-500/30">
+
+  <!-- Cabeçalho Principal -->
+  <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <!-- Ícone SVG de Rede/HTTP -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Ciclo Real de Requisição e Resposta HTTP</h1>
+          <p class="text-xs sm:text-sm text-slate-400">Simulador didático passo a passo — DNS, TCP/TLS, Servidor e Navegador</p>
+        </div>
+      </div>
+
+      <!-- Indicador de Status Atual -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <span id="scenario-type-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+          Servidor Estático
+        </span>
+        <span id="status-code-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          200 OK
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Seção 1: Seletor de Cenários e Controles de Execução -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">1. Escolha um Cenário HTTP</h2>
+          <p class="text-xs text-slate-400">Teste diferentes fluxos reais (estático, SSR, API REST, cache e segurança).</p>
+        </div>
+
+        <!-- Controles de Reprodução -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-prev" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition flex items-center gap-1.5 border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Anterior
+          </button>
+
+          <button id="btn-play" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-bold transition flex items-center gap-1.5 shadow-lg shadow-sky-500/20">
+            <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span id="label-play">Iniciar Simulação</span>
+          </button>
+
+          <button id="btn-next" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition flex items-center gap-1.5 border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">
+            Próximo
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <button id="btn-reset" type="button" title="Reiniciar cenário" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+
+          <select id="speed-select" aria-label="Velocidade da simulação" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="3200">Lento (3.2s)</option>
+            <option value="2000" selected>Normal (2.0s)</option>
+            <option value="1100">Rápido (1.1s)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grade de Botões de Cenário -->
+      <div id="scenario-buttons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2 pt-1">
+        <!-- Preenchido dinamicamente via JavaScript -->
+      </div>
+
+      <!-- Barra de Endereço Simulada (URL Anatomy) -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="flex gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/70"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/70"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/70"></span>
+          </span>
+          <span id="url-method-pill" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">GET</span>
+        </div>
+        <div class="font-mono text-xs sm:text-sm overflow-x-auto whitespace-nowrap flex items-center gap-0.5 text-slate-300">
+          <span class="text-emerald-400" title="Esquema (Protocolo)">https://</span><span class="text-sky-300" title="Host (Domínio)">portal.dev.br</span><span id="url-path-display" class="text-amber-300 font-semibold" title="Pathname">/css/style.css</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 2: Diagrama Interativo do Fluxo de Rede -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">2. Mapa do Fluxo de Comunicação</h2>
+        <span id="step-counter" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 border border-slate-700 self-start sm:self-auto">
+          Etapa 1 de 6
+        </span>
+      </div>
+
+      <!-- Palco Visual da Rede -->
+      <div class="relative bg-slate-950/90 border border-slate-800/90 rounded-2xl p-5 sm:p-8 overflow-hidden">
+        <!-- Grade decorativa de fundo -->
+        <div class="absolute inset-0 opacity-[0.04] pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+        <!-- Linha de conexão horizontal (Desktop) -->
+        <div class="hidden md:block absolute top-1/2 left-[12%] right-[12%] h-0.5 bg-slate-800 -translate-y-1/2 z-0">
+          <div id="connection-progress" class="h-full bg-gradient-to-r from-sky-500 to-indigo-500 transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <!-- Pacote Animado (Desktop) -->
+        <div id="animated-packet" class="hidden md:flex packet-transition absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-bold shadow-lg border bg-sky-500 text-slate-950 border-sky-300 opacity-0" style="left: 12%;">
+          <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+          <span id="packet-label">DNS</span>
+        </div>
+
+        <!-- 4 Nós da Arquitetura -->
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <!-- Nó 1: Cliente -->
+          <div id="node-client" class="node-card bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 flex flex-col items-center text-center transition-all duration-300">
+            <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-2.5 text-sky-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h3 class="font-bold text-sm text-white">Cliente (Navegador)</h3>
+            <p class="text-xs text-slate-400 mt-0.5">User-Agent / Browser</p>
+            <span id="badge-client" class="mt-2 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-400">Aguardando</span>
+          </div>
+
+          <!-- Nó 2: DNS -->
+          <div id="node-dns" class="node-card bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 flex flex-col items-center text-center transition-all duration-300">
+            <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-2.5 text-violet-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+              </svg>
+            </div>
+            <h3 class="font-bold text-sm text-white">Servidor DNS</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Domínio → IP (93.184.216.34)</p>
+            <span id="badge-dns" class="mt-2 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-400">Em espera</span>
+          </div>
+
+          <!-- Nó 3: Servidor Web -->
+          <div id="node-server" class="node-card bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 flex flex-col items-center text-center transition-all duration-300">
+            <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-2.5 text-emerald-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+              </svg>
+            </div>
+            <h3 class="font-bold text-sm text-white">Servidor Web</h3>
+            <p id="server-subtitle" class="text-xs text-slate-400 mt-0.5">Node.js (node:http)</p>
+            <span id="badge-server" class="mt-2 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-400">Porta 443</span>
+          </div>
+
+          <!-- Nó 4: Armazenamento / Banco -->
+          <div id="node-storage" class="node-card bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 flex flex-col items-center text-center transition-all duration-300">
+            <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-2.5 text-amber-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+              </svg>
+            </div>
+            <h3 id="storage-title" class="font-bold text-sm text-white">Disco (public/)</h3>
+            <p id="storage-subtitle" class="text-xs text-slate-400 mt-0.5">Sistema de Arquivos</p>
+            <span id="badge-storage" class="mt-2 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-400">Ocioso</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Etapas Clicáveis -->
+      <div id="stepper-bar" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <!-- Caixa de Explicação Didática da Etapa Atual -->
+      <div id="step-explanation-box" class="bg-slate-950 border-l-4 border-sky-500 rounded-r-xl rounded-l-md p-4 sm:p-5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="step-title" class="text-base sm:text-lg font-bold text-white">1. Resolução DNS</h3>
+          <span id="step-protocol-tag" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">UDP/53 • DNS</span>
+        </div>
+        <p id="step-description" class="text-sm text-slate-300 leading-relaxed"></p>
+        <div id="step-tech-note" class="text-xs text-slate-400 bg-slate-900/90 border border-slate-800 rounded-lg p-3 font-mono"></div>
+      </div>
+    </section>
+
+    <!-- Seção 3: Raio-X das Mensagens HTTP e Preview do Cliente -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Coluna 1: HTTP Request -->
+      <div id="panel-request" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col shadow-xl transition-all duration-300">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            <h3 class="text-sm font-bold text-white uppercase tracking-wide">HTTP Request</h3>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Cliente → Servidor</span>
+        </div>
+        <pre id="raw-request" class="code-scroll flex-1 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed whitespace-pre"></pre>
+      </div>
+
+      <!-- Coluna 2: HTTP Response -->
+      <div id="panel-response" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col shadow-xl transition-all duration-300">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <h3 class="text-sm font-bold text-white uppercase tracking-wide">HTTP Response</h3>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Servidor → Cliente</span>
+        </div>
+        <pre id="raw-response" class="code-scroll flex-1 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed whitespace-pre"></pre>
+      </div>
+
+      <!-- Coluna 3: Resultado no Navegador (Preview) -->
+      <div id="panel-preview" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col shadow-xl transition-all duration-300">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <h3 class="text-sm font-bold text-white uppercase tracking-wide">Resultado no Cliente</h3>
+          </div>
+          <span id="preview-state-label" class="text-[11px] font-mono text-slate-400">Aguardando resposta</span>
+        </div>
+        <div id="client-preview" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-center text-sm text-slate-300">
+          <!-- Conteúdo dinâmico do preview -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Rodapé Didático -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 border-t border-slate-900 mt-4">
+    Material interativo de apoio para aulas de Servidores Web, Protocolo HTTP e Node.js Nativo. Use as teclas <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">←</kbd> e <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">→</kbd> para navegar entre as etapas.
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * DADOS DOS CENÁRIOS HTTP
+     * Cada cenário define URL, método, status, mensagens reais e as 6 etapas.
+     * =========================================================================
+     */
+    const SCENARIOS = [
+      {
+        id: 'static-css',
+        shortName: 'Estático (200)',
+        typeLabel: 'Servidor Estático',
+        method: 'GET',
+        path: '/css/style.css',
+        statusCode: 200,
+        statusText: 'OK',
+        statusColor: 'emerald',
+        serverSubtitle: 'Nginx / node:http',
+        storageTitle: 'Disco (public/)',
+        storageSubtitle: 'Arquivo estático',
+        requestRaw: `GET /css/style.css HTTP/1.1
+Host: portal.dev.br
+User-Agent: Mozilla/5.0 (Chrome/130)
+Accept: text/css,*/*;q=0.1
+Accept-Encoding: gzip, br`,
+        responseRaw: `HTTP/1.1 200 OK
+Content-Type: text/css; charset=utf-8
+Content-Length: 1169
+Cache-Control: public, max-age=86400
+ETag: "a1b2c3d4"
+
+body {
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-family: Inter, sans-serif;
+}`,
+        previewHtml: `
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">
+              CSS Aplicado com Sucesso
+            </div>
+            <p class="text-xs text-slate-300">O navegador reconheceu <code class="text-sky-300">Content-Type: text/css</code>, interpretou as regras e estiliza o DOM da página.</p>
+            <div class="p-3 rounded-lg bg-slate-900 border border-slate-700 text-center">
+              <span class="text-xs font-bold text-sky-400">Estilos visuais ativos na interface!</span>
+            </div>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS',
+            short: 'DNS',
+            protocolTag: 'UDP/53 • DNS',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS?',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'O navegador precisa descobrir o endereço IP do domínio "portal.dev.br" antes de abrir qualquer conexão. Ele consulta um servidor DNS.',
+            techNote: 'Consulta: A portal.dev.br  -->  Resposta: 93.184.216.34 (TTL: 300s)',
+            badges: { client: 'Consultando DNS', dns: 'Resolvendo IP', server: 'Porta 443', storage: 'Ocioso' }
+          },
+          {
+            title: '2. Conexão TCP + TLS (HTTPS)',
+            short: 'TCP/TLS',
+            protocolTag: 'TCP/443 • TLS 1.3',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'SYN / TLS',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'Cliente e servidor realizam o TCP Three-Way Handshake (SYN, SYN-ACK, ACK) e o TLS Handshake para validar o certificado e criptografar o canal.',
+            techNote: 'TCP: SYN -> SYN-ACK -> ACK  |  TLS 1.3: Certificado válido, chaves negociadas.',
+            badges: { client: 'Canal seguro', dns: 'IP em cache', server: 'Conexão aberta', storage: 'Ocioso' }
+          },
+          {
+            title: '3. Envio da Requisição (HTTP Request)',
+            short: 'Request',
+            protocolTag: 'HTTP/1.1 • GET',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'GET /css/...',
+            packetColor: 'bg-sky-500 text-slate-950 border-sky-300',
+            description: 'O navegador envia a mensagem HTTP solicitando o arquivo "/css/style.css". Note que requisições GET não possuem corpo (body).',
+            techNote: 'Linha de requisição: GET /css/style.css HTTP/1.1 + Cabeçalhos (Host, Accept)',
+            badges: { client: 'Enviou Request', dns: 'Concluído', server: 'Recebendo...', storage: 'Ocioso' }
+          },
+          {
+            title: '4. Leitura no Disco e MIME Type',
+            short: 'Servidor',
+            protocolTag: 'node:fs • node:path',
+            activeNodes: ['server', 'storage'],
+            packetPos: 88,
+            packetLabel: 'fs.readFile',
+            packetColor: 'bg-cyan-400 text-slate-950 border-cyan-200',
+            description: 'O servidor mapeia a URL para "public/css/style.css", valida contra Path Traversal, lê os bytes de forma assíncrona e identifica a extensão ".css".',
+            techNote: 'path.resolve(PUBLIC_DIR, "./css/style.css") -> MIME: text/css; charset=utf-8',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Lendo arquivo', storage: '1.169 bytes lidos' }
+          },
+          {
+            title: '5. Envio da Resposta (HTTP Response)',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 200 OK',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '200 OK',
+            packetColor: 'bg-emerald-500 text-slate-950 border-emerald-300',
+            description: 'O servidor envia o status 200 OK, os cabeçalhos (Content-Type, Cache-Control, ETag) e os bytes do arquivo CSS de volta pelo socket.',
+            techNote: 'HTTP/1.1 200 OK | Content-Type: text/css | Cache-Control: max-age=86400',
+            badges: { client: 'Recebendo CSS', dns: 'Concluído', server: 'Resposta enviada', storage: 'Ocioso' }
+          },
+          {
+            title: '6. Aplicação e Cache no Navegador',
+            short: 'Cliente',
+            protocolTag: 'CSSOM • Cache',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: 'Concluído',
+            packetColor: 'bg-emerald-500 text-slate-950 border-emerald-300',
+            description: 'O navegador recebe o arquivo, guarda uma cópia no cache local por 24h (conforme Cache-Control) e aplica os estilos visuais na tela.',
+            techNote: 'Ciclo concluído! O servidor encerrou com res.end(content).',
+            badges: { client: 'Renderizado!', dns: 'Concluído', server: 'Pronto p/ nova req', storage: 'Ocioso' }
+          }
+        ]
+      },
+      {
+        id: 'ssr-dynamic',
+        shortName: 'SSR Dinâmico (200)',
+        typeLabel: 'Servidor Dinâmico (SSR)',
+        method: 'GET',
+        path: '/cursos',
+        statusCode: 200,
+        statusText: 'OK',
+        statusColor: 'emerald',
+        serverSubtitle: 'Node.js (SSR Nativo)',
+        storageTitle: 'Banco de Dados',
+        storageSubtitle: 'PostgreSQL / JSON',
+        requestRaw: `GET /cursos HTTP/1.1
+Host: portal.dev.br
+User-Agent: Mozilla/5.0 (Chrome/130)
+Accept: text/html,application/xhtml+xml
+Cookie: session_id=usr_8912a`,
+        responseRaw: `HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-store
+Date: Wed, 09 Dec 2026 21:36:00 GMT
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <body>
+    <h1>Cursos Disponíveis</h1>
+    <p>Renderizado às 18:36:00</p>
+    <ul>
+      <li>Sistemas de Informação</li>
+      <li>Ciência da Computação</li>
+    </ul>
+  </body>
+</html>`,
+        previewHtml: `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white text-sm">Cursos Disponíveis</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono">SSR Pronto</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Renderizado no servidor às 18:36:00</p>
+            <ul class="space-y-1 text-xs">
+              <li class="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700">• Sistemas de Informação</li>
+              <li class="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700">• Ciência da Computação</li>
+            </ul>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS',
+            short: 'DNS',
+            protocolTag: 'UDP/53 • DNS',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS?',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'O navegador traduz "portal.dev.br" para o IP do servidor de aplicação.',
+            techNote: 'portal.dev.br -> 93.184.216.34',
+            badges: { client: 'Consultando DNS', dns: 'IP encontrado', server: 'Porta 443', storage: 'Conectado' }
+          },
+          {
+            title: '2. Conexão TCP + TLS',
+            short: 'TCP/TLS',
+            protocolTag: 'TCP/443 • TLS 1.3',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'TCP + TLS',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'Estabelecimento do túnel seguro HTTPS entre navegador e servidor.',
+            techNote: 'Conexão persistente (Keep-Alive) estabelecida.',
+            badges: { client: 'Conectado', dns: 'Concluído', server: 'Canal HTTPS OK', storage: 'Conectado' }
+          },
+          {
+            title: '3. Envio da Requisição (HTTP Request)',
+            short: 'Request',
+            protocolTag: 'HTTP/1.1 • GET',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'GET /cursos',
+            packetColor: 'bg-sky-500 text-slate-950 border-sky-300',
+            description: 'O navegador requisita a rota "/cursos" enviando também o cookie de sessão para identificação (já que HTTP é stateless).',
+            techNote: 'GET /cursos HTTP/1.1 | Cookie: session_id=usr_8912a',
+            badges: { client: 'Enviou Request', dns: 'Concluído', server: 'Roteando /cursos', storage: 'Conectado' }
+          },
+          {
+            title: '4. Consulta ao Banco + Renderização SSR',
+            short: 'SSR + BD',
+            protocolTag: 'SQL • Template HTML',
+            activeNodes: ['server', 'storage'],
+            packetPos: 88,
+            packetLabel: 'SELECT *',
+            packetColor: 'bg-cyan-400 text-slate-950 border-cyan-200',
+            description: 'O servidor busca os cursos atualizados no banco de dados, aplica escapeHtml() contra XSS e preenche os placeholders do template HTML.',
+            techNote: 'SELECT nome FROM cursos -> html.replace("{{ITENS}}", listaHtml)',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Montando HTML', storage: '2 registros' }
+          },
+          {
+            title: '5. Envio do HTML Pronto (HTTP Response)',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 200 OK',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '200 HTML',
+            packetColor: 'bg-emerald-500 text-slate-950 border-emerald-300',
+            description: 'O servidor devolve o documento HTML já preenchido com todos os dados, sem precisar que o navegador faça fetch() adicional.',
+            techNote: 'Content-Type: text/html; charset=utf-8 | Cache-Control: no-store',
+            badges: { client: 'Recebendo HTML', dns: 'Concluído', server: 'HTML enviado', storage: 'Conectado' }
+          },
+          {
+            title: '6. Exibição Imediata (Ótimo FCP e SEO)',
+            short: 'Cliente',
+            protocolTag: 'DOM Render',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: 'Pronto',
+            packetColor: 'bg-emerald-500 text-slate-950 border-emerald-300',
+            description: 'O navegador renderiza a lista de cursos imediatamente ao ler o HTML recebido. Robôs de busca enxergam o conteúdo completo na hora.',
+            techNote: 'Nenhum JS de cliente foi necessário para exibir os dados iniciais.',
+            badges: { client: 'Página exibida!', dns: 'Concluído', server: 'Ocioso', storage: 'Conectado' }
+          }
+        ]
+      },
+      {
+        id: 'api-post',
+        shortName: 'API POST (201)',
+        typeLabel: 'API REST (JSON)',
+        method: 'POST',
+        path: '/api/usuarios',
+        statusCode: 201,
+        statusText: 'Created',
+        statusColor: 'emerald',
+        serverSubtitle: 'API Node.js',
+        storageTitle: 'Banco de Dados',
+        storageSubtitle: 'Escrita (INSERT)',
+        requestRaw: `POST /api/usuarios HTTP/1.1
+Host: portal.dev.br
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOi...
+Content-Length: 54
+
+{
+  "nome": "Ana Silva",
+  "email": "ana@dev.br"
+}`,
+        responseRaw: `HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Location: /api/usuarios/42
+
+{
+  "id": 42,
+  "nome": "Ana Silva",
+  "email": "ana@dev.br",
+  "criadoEm": "2026-12-09T21:36:00Z"
+}`,
+        previewHtml: `
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">
+              201 Created — Registro Salvo
+            </div>
+            <p class="text-xs text-slate-300">O front-end recebeu o JSON com o novo <code class="text-amber-300">id: 42</code> e exibe a notificação de cadastro concluído.</p>
+            <div class="p-2.5 rounded-lg bg-slate-900 border border-emerald-500/30 text-xs font-mono text-emerald-300">
+              Location: /api/usuarios/42
+            </div>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS',
+            short: 'DNS',
+            protocolTag: 'UDP/53 • DNS',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'O aplicativo front-end (ou mobile) resolve o endereço IP da API em "portal.dev.br".',
+            techNote: 'DNS resolvido (ou recuperado do cache do sistema operacional).',
+            badges: { client: 'Iniciando fetch()', dns: 'IP resolvido', server: 'API ativa', storage: 'Conectado' }
+          },
+          {
+            title: '2. Conexão TCP + TLS',
+            short: 'TCP/TLS',
+            protocolTag: 'TCP/443 • TLS 1.3',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'HTTPS',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'Como a requisição carrega dados sensíveis e token Bearer, a criptografia TLS garante confidencialidade e integridade em trânsito.',
+            techNote: 'TLS 1.3 impede interceptação do cabeçalho Authorization.',
+            badges: { client: 'Canal seguro', dns: 'Concluído', server: 'Pronto', storage: 'Conectado' }
+          },
+          {
+            title: '3. Envio do POST com Corpo JSON',
+            short: 'Request',
+            protocolTag: 'HTTP/1.1 • POST',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'POST JSON',
+            packetColor: 'bg-sky-500 text-slate-950 border-sky-300',
+            description: 'O cliente envia o método POST (não seguro e não idempotente) junto com o token JWT e o payload JSON no corpo da requisição.',
+            techNote: 'Content-Type: application/json | Body: {"nome":"Ana Silva",...}',
+            badges: { client: 'Enviou JSON', dns: 'Concluído', server: 'Lendo stream req', storage: 'Conectado' }
+          },
+          {
+            title: '4. Validação e Persistência no Banco',
+            short: 'INSERT BD',
+            protocolTag: 'Auth • Validation • SQL',
+            activeNodes: ['server', 'storage'],
+            packetPos: 88,
+            packetLabel: 'INSERT',
+            packetColor: 'bg-cyan-400 text-slate-950 border-cyan-200',
+            description: 'O servidor valida o token Bearer, interpreta o JSON, checa se o e-mail já existe e executa o INSERT no banco de dados.',
+            techNote: 'INSERT INTO usuarios (nome, email) VALUES (...) RETURNING id -> 42',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Validando dados', storage: 'ID 42 criado' }
+          },
+          {
+            title: '5. Resposta 201 Created',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 201 Created',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '201 Created',
+            packetColor: 'bg-emerald-500 text-slate-950 border-emerald-300',
+            description: 'Em vez de um genérico 200, a API responde com o status semântico 201 Created, o cabeçalho Location e o recurso criado em JSON.',
+            techNote: 'HTTP/1.1 201 Created | Location: /api/usuarios/42',
+            badges: { client: 'Recebendo JSON', dns: 'Concluído', server: 'Respondido', storage: 'Salvo' }
+          },
+          {
+            title: '6. Atualização da Interface (SPA)',
+            short: 'Cliente',
+            protocolTag: 'JSON.parse()',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: 'Sucesso',
+            packetColor: 'bg-emerald-500 text-slate-950 border-emerald-300',
+            description: 'O JavaScript do cliente lê response.json(), adiciona "Ana Silva" à lista na tela e fecha o modal de cadastro.',
+            techNote: 'fetch() resolvido com response.ok === true e response.status === 201.',
+            badges: { client: 'UI Atualizada', dns: 'Concluído', server: 'Ocioso', storage: 'Salvo' }
+          }
+        ]
+      },
+      {
+        id: 'not-found-404',
+        shortName: 'Erro 404',
+        typeLabel: 'Erro do Cliente (4xx)',
+        method: 'GET',
+        path: '/pagina-que-nao-existe',
+        statusCode: 404,
+        statusText: 'Not Found',
+        statusColor: 'amber',
+        serverSubtitle: 'Node.js (node:http)',
+        storageTitle: 'Disco (public/)',
+        storageSubtitle: 'Erro ENOENT',
+        requestRaw: `GET /pagina-que-nao-existe HTTP/1.1
+Host: portal.dev.br
+User-Agent: Mozilla/5.0 (Chrome/130)
+Accept: text/html`,
+        responseRaw: `HTTP/1.1 404 Not Found
+Content-Type: text/html; charset=utf-8
+Content-Length: 162
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <body>
+    <h1>404 - Página não encontrada</h1>
+    <a href="/">Voltar ao início</a>
+  </body>
+</html>`,
+        previewHtml: `
+          <div class="text-center space-y-2 py-2">
+            <div class="text-3xl font-extrabold text-amber-400 font-mono">404</div>
+            <p class="text-xs font-semibold text-white">Página não encontrada</p>
+            <p class="text-xs text-slate-400">O servidor devolveu a página customizada <code>404.html</code> com o status HTTP correto.</p>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS',
+            short: 'DNS',
+            protocolTag: 'UDP/53 • DNS',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'O domínio "portal.dev.br" existe normalmente! O erro 404 só será descoberto depois, quando o servidor procurar o caminho específico.',
+            techNote: 'DNS não verifica caminhos (/pagina-que-nao-existe), apenas o domínio.',
+            badges: { client: 'Consultando DNS', dns: 'IP encontrado', server: 'Porta 443', storage: 'Ocioso' }
+          },
+          {
+            title: '2. Conexão TCP + TLS',
+            short: 'TCP/TLS',
+            protocolTag: 'TCP/443 • TLS 1.3',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'TCP + TLS',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'A conexão de rede é estabelecida normalmente com o servidor.',
+            techNote: 'Canal criptografado pronto para trafegar a requisição HTTP.',
+            badges: { client: 'Conectado', dns: 'Concluído', server: 'Conexão OK', storage: 'Ocioso' }
+          },
+          {
+            title: '3. Envio da Requisição (HTTP Request)',
+            short: 'Request',
+            protocolTag: 'HTTP/1.1 • GET',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'GET /pagina...',
+            packetColor: 'bg-sky-500 text-slate-950 border-sky-300',
+            description: 'O navegador pede o recurso "/pagina-que-nao-existe" ao servidor.',
+            techNote: 'GET /pagina-que-nao-existe HTTP/1.1',
+            badges: { client: 'Enviou Request', dns: 'Concluído', server: 'Buscando rota', storage: 'Ocioso' }
+          },
+          {
+            title: '4. Falha na Leitura (ENOENT)',
+            short: 'ENOENT',
+            protocolTag: 'try/catch • fs.readFile',
+            activeNodes: ['server', 'storage'],
+            packetPos: 88,
+            packetLabel: 'ENOENT!',
+            packetColor: 'bg-amber-500 text-slate-950 border-amber-300',
+            description: 'Nenhuma rota corresponde e o fs.readFile() lança erro "ENOENT" (arquivo inexistente). O bloco catch lê "public/404.html".',
+            techNote: 'if (err.code === "ENOENT") -> lê fallback public/404.html',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Capturou ENOENT', storage: 'Não encontrado' }
+          },
+          {
+            title: '5. Resposta 404 Not Found',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 404',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '404 Not Found',
+            packetColor: 'bg-amber-500 text-slate-950 border-amber-300',
+            description: 'O servidor devolve o HTML amigável, mas marca obrigatoriamente o status HTTP como 404 (nunca 200!) para sinalizar o erro a navegadores e robôs.',
+            techNote: 'res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" })',
+            badges: { client: 'Recebendo 404', dns: 'Concluído', server: '404 enviado', storage: 'Ocioso' }
+          },
+          {
+            title: '6. Exibição da Página de Erro',
+            short: 'Cliente',
+            protocolTag: 'DevTools: 404',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: '404',
+            packetColor: 'bg-amber-500 text-slate-950 border-amber-300',
+            description: 'O usuário vê uma página de erro amigável com link para voltar, enquanto a aba Network do DevTools destaca o status 404 em vermelho.',
+            techNote: 'Erro da família 4xx indica que o recurso solicitado pelo cliente não existe.',
+            badges: { client: 'Exibindo 404', dns: 'Concluído', server: 'Ocioso', storage: 'Ocioso' }
+          }
+        ]
+      },
+      {
+        id: 'security-403',
+        shortName: 'Segurança (403)',
+        typeLabel: 'Proteção Path Traversal',
+        method: 'GET',
+        path: '/../../etc/passwd',
+        statusCode: 403,
+        statusText: 'Forbidden',
+        statusColor: 'rose',
+        serverSubtitle: 'Node.js (Validação)',
+        storageTitle: 'Disco (Bloqueado)',
+        storageSubtitle: 'Acesso impedido',
+        requestRaw: `GET /../../etc/passwd HTTP/1.1
+Host: portal.dev.br
+User-Agent: curl/8.5.0
+Accept: */*`,
+        responseRaw: `HTTP/1.1 403 Forbidden
+Content-Type: text/plain; charset=utf-8
+Content-Length: 19
+
+403 - Acesso negado.`,
+        previewHtml: `
+          <div class="space-y-2 text-center py-1">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30">
+              403 Forbidden — Ataque Bloqueado
+            </div>
+            <p class="text-xs text-slate-300">O servidor detectou tentativa de escapar da pasta <code class="text-amber-300">public/</code> e interrompeu a requisição antes de tocar no disco.</p>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS',
+            short: 'DNS',
+            protocolTag: 'UDP/53 • DNS',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'Um cliente malicioso (usando curl --path-as-is) resolve o endereço IP do servidor alvo.',
+            techNote: 'curl -i --path-as-is https://portal.dev.br/../../etc/passwd',
+            badges: { client: 'Iniciando ataque', dns: 'IP resolvido', server: 'Porta 443', storage: 'Protegido' }
+          },
+          {
+            title: '2. Conexão TCP + TLS',
+            short: 'TCP/TLS',
+            protocolTag: 'TCP/443 • TLS 1.3',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'TCP + TLS',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'A camada de transporte não inspeciona a lógica da URL, portanto a conexão é aberta normalmente.',
+            techNote: 'A responsabilidade de bloquear Path Traversal é do software do servidor web.',
+            badges: { client: 'Conectado', dns: 'Concluído', server: 'Conexão aberta', storage: 'Protegido' }
+          },
+          {
+            title: '3. Requisição Maliciosa (Path Traversal)',
+            short: 'Request',
+            protocolTag: 'HTTP/1.1 • Ataque',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'GET /../../',
+            packetColor: 'bg-rose-500 text-white border-rose-300',
+            description: 'O atacante envia sequências "../" tentando subir diretórios acima da pasta "public/" para ler arquivos confidenciais do sistema.',
+            techNote: 'Caminho solicitado: /../../etc/passwd',
+            badges: { client: 'Enviou payload', dns: 'Concluído', server: 'Analisando path', storage: 'Protegido' }
+          },
+          {
+            title: '4. Bloqueio na Validação de Segurança',
+            short: 'Bloqueio',
+            protocolTag: 'path.resolve() Guard',
+            activeNodes: ['server'],
+            packetPos: 62,
+            packetLabel: 'BLOQUEADO',
+            packetColor: 'bg-rose-600 text-white border-rose-300',
+            description: 'O servidor resolve o caminho final ("/etc/passwd") e verifica se ele começa com PUBLIC_DIR ("/app/public"). Como falha, o disco NEM é acessado!',
+            techNote: 'if (!filePath.startsWith(PUBLIC_DIR)) return res.writeHead(403)...',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Acesso negado!', storage: 'Intocado!' }
+          },
+          {
+            title: '5. Resposta 403 Forbidden',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 403',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '403 Forbidden',
+            packetColor: 'bg-rose-500 text-white border-rose-300',
+            description: 'O servidor responde imediatamente com status 403 Forbidden e uma mensagem genérica sem vazar detalhes internos de pastas.',
+            techNote: 'HTTP/1.1 403 Forbidden | Content-Type: text/plain; charset=utf-8',
+            badges: { client: 'Recebendo 403', dns: 'Concluído', server: 'Incidente logado', storage: 'Protegido' }
+          },
+          {
+            title: '6. Tentativa Neutralizada',
+            short: 'Cliente',
+            protocolTag: 'Segurança OK',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: 'Negado',
+            packetColor: 'bg-rose-500 text-white border-rose-300',
+            description: 'O cliente recebe apenas "403 - Acesso negado." e nenhum dado sensível do servidor foi exposto.',
+            techNote: '403 Forbidden = o servidor entendeu o pedido, mas se recusa a autorizá-lo.',
+            badges: { client: 'Bloqueado (403)', dns: 'Concluído', server: 'Seguro', storage: 'Protegido' }
+          }
+        ]
+      },
+      {
+        id: 'cache-304',
+        shortName: 'Cache (304)',
+        typeLabel: 'Otimização HTTP',
+        method: 'GET',
+        path: '/js/app.js',
+        statusCode: 304,
+        statusText: 'Not Modified',
+        statusColor: 'sky',
+        serverSubtitle: 'Nginx / CDN',
+        storageTitle: 'Metadados (ETag)',
+        storageSubtitle: 'Hash do arquivo',
+        requestRaw: `GET /js/app.js HTTP/1.1
+Host: portal.dev.br
+If-None-Match: "v2-9f8e7d6c"
+User-Agent: Mozilla/5.0 (Chrome/130)`,
+        responseRaw: `HTTP/1.1 304 Not Modified
+ETag: "v2-9f8e7d6c"
+Cache-Control: public, max-age=3600
+
+(Corpo vazio — 0 bytes trafegados!)`,
+        previewHtml: `
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-semibold">
+              304 Not Modified — Cache Reutilizado
+            </div>
+            <p class="text-xs text-slate-300">O arquivo não mudou no servidor. O navegador reutilizou a cópia local economizando 100% da banda do corpo da resposta.</p>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS (Em Cache)',
+            short: 'DNS',
+            protocolTag: 'Cache DNS Local',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS Cache',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'Como o usuário já visitou o site antes, o IP já está no cache local e a resolução é quase instantânea.',
+            techNote: 'Cache DNS local HIT -> 93.184.216.34 (< 1ms)',
+            badges: { client: 'Revisitando site', dns: 'Cache HIT', server: 'Porta 443', storage: 'Ocioso' }
+          },
+          {
+            title: '2. Reuso de Conexão (Keep-Alive)',
+            short: 'TCP/TLS',
+            protocolTag: 'HTTP/2 • Keep-Alive',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'Keep-Alive',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'Navegadores modernos mantêm a conexão TCP/TLS aberta para evitar repetir o handshake em cada arquivo.',
+            techNote: 'Conexão reutilizada com baixa latência.',
+            badges: { client: 'Conexão ativa', dns: 'Concluído', server: 'Pronto', storage: 'Ocioso' }
+          },
+          {
+            title: '3. Requisição Condicional (If-None-Match)',
+            short: 'Request',
+            protocolTag: 'HTTP • ETag Check',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'If-None-Match',
+            packetColor: 'bg-sky-500 text-slate-950 border-sky-300',
+            description: 'O navegador já tem "/js/app.js" guardado com ETag "v2-9f8e7d6c". Ele envia esse hash perguntando se existe versão mais nova.',
+            techNote: 'If-None-Match: "v2-9f8e7d6c"',
+            badges: { client: 'Validando cache', dns: 'Concluído', server: 'Recebendo...', storage: 'Ocioso' }
+          },
+          {
+            title: '4. Comparação de ETag no Servidor',
+            short: 'ETag',
+            protocolTag: 'Comparação Hash',
+            activeNodes: ['server', 'storage'],
+            packetPos: 88,
+            packetLabel: 'ETag ==',
+            packetColor: 'bg-cyan-400 text-slate-950 border-cyan-200',
+            description: 'O servidor compara o ETag recebido com o hash atual do arquivo no disco. Os dois são idênticos: não precisa ler nem transmitir o arquivo!',
+            techNote: 'ETag cliente ("v2-9f8e7d6c") === ETag servidor ("v2-9f8e7d6c")',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Arquivo idêntico', storage: 'Apenas stat()' }
+          },
+          {
+            title: '5. Resposta 304 Not Modified (Sem Corpo)',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 304',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '304 (0 bytes)',
+            packetColor: 'bg-sky-400 text-slate-950 border-sky-200',
+            description: 'O servidor responde apenas com os cabeçalhos e status 304, economizando tráfego de rede e tempo de download.',
+            techNote: 'HTTP/1.1 304 Not Modified (Body vazio)',
+            badges: { client: 'Cache validado!', dns: 'Concluído', server: '0 bytes de corpo', storage: 'Ocioso' }
+          },
+          {
+            title: '6. Carregamento do Cache Local',
+            short: 'Cliente',
+            protocolTag: 'Disk/Memory Cache',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: 'Cache Local',
+            packetColor: 'bg-sky-400 text-slate-950 border-sky-200',
+            description: 'O navegador executa imediatamente o arquivo app.js que já estava armazenado localmente e renova o prazo de validade do cache.',
+            techNote: 'Performance máxima com garantia de conteúdo sempre atualizado.',
+            badges: { client: 'JS Executado!', dns: 'Concluído', server: 'Ocioso', storage: 'Ocioso' }
+          }
+        ]
+      },
+      {
+        id: 'server-error-500',
+        shortName: 'Erro 500',
+        typeLabel: 'Erro do Servidor (5xx)',
+        method: 'GET',
+        path: '/api/pagamentos',
+        statusCode: 500,
+        statusText: 'Internal Server Error',
+        statusColor: 'rose',
+        serverSubtitle: 'API Node.js',
+        storageTitle: 'Banco de Dados',
+        storageSubtitle: 'Fora do ar!',
+        requestRaw: `GET /api/pagamentos HTTP/1.1
+Host: portal.dev.br
+Authorization: Bearer eyJhbGciOi...
+Accept: application/json`,
+        responseRaw: `HTTP/1.1 500 Internal Server Error
+Content-Type: application/json; charset=utf-8
+
+{
+  "erro": "Erro interno no servidor.",
+  "codigo": "INTERNAL_ERROR"
+}`,
+        previewHtml: `
+          <div class="space-y-2 text-center py-1">
+            <div class="text-2xl font-extrabold text-rose-400 font-mono">500</div>
+            <p class="text-xs font-semibold text-white">Falha inesperada no servidor</p>
+            <p class="text-xs text-slate-400">O bloco <code class="text-sky-300">try/catch</code> evitou que o processo Node.js travasse e ocultou o stack trace do cliente.</p>
+          </div>
+        `,
+        steps: [
+          {
+            title: '1. Resolução DNS',
+            short: 'DNS',
+            protocolTag: 'UDP/53 • DNS',
+            activeNodes: ['client', 'dns'],
+            packetPos: 37,
+            packetLabel: 'DNS',
+            packetColor: 'bg-violet-500 text-white border-violet-300',
+            description: 'O cliente resolve o domínio normalmente para consultar a rota de pagamentos.',
+            techNote: 'portal.dev.br -> 93.184.216.34',
+            badges: { client: 'Consultando DNS', dns: 'IP resolvido', server: 'API ativa', storage: 'Instável!' }
+          },
+          {
+            title: '2. Conexão TCP + TLS',
+            short: 'TCP/TLS',
+            protocolTag: 'TCP/443 • TLS 1.3',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'HTTPS',
+            packetColor: 'bg-amber-400 text-slate-950 border-amber-200',
+            description: 'Conexão estabelecida com sucesso. A requisição do cliente é totalmente válida.',
+            techNote: 'Erros 5xx significam que a falha está do lado do servidor, não do cliente.',
+            badges: { client: 'Conectado', dns: 'Concluído', server: 'Conexão OK', storage: 'Offline!' }
+          },
+          {
+            title: '3. Envio da Requisição (HTTP Request)',
+            short: 'Request',
+            protocolTag: 'HTTP/1.1 • GET',
+            activeNodes: ['client', 'server'],
+            packetPos: 62,
+            packetLabel: 'GET /api/...',
+            packetColor: 'bg-sky-500 text-slate-950 border-sky-300',
+            description: 'O cliente envia uma requisição perfeitamente válida com token autenticado para "/api/pagamentos".',
+            techNote: 'GET /api/pagamentos HTTP/1.1 | Authorization: Bearer ...',
+            badges: { client: 'Enviou Request', dns: 'Concluído', server: 'Processando', storage: 'Offline!' }
+          },
+          {
+            title: '4. Exceção ao Consultar Banco de Dados',
+            short: 'Exceção',
+            protocolTag: 'ECONNREFUSED',
+            activeNodes: ['server', 'storage'],
+            packetPos: 88,
+            packetLabel: 'ERRO BD!',
+            packetColor: 'bg-rose-600 text-white border-rose-300',
+            description: 'O servidor tenta consultar o banco de dados, mas recebe ECONNREFUSED. O bloco catch captura a exceção e registra o erro no log interno.',
+            techNote: 'catch (err) { console.error(err); // Nunca envie err.stack ao cliente! }',
+            badges: { client: 'Aguardando...', dns: 'Concluído', server: 'Logou exceção', storage: 'Conexão recusada' }
+          },
+          {
+            title: '5. Resposta 500 Internal Server Error',
+            short: 'Response',
+            protocolTag: 'HTTP/1.1 • 500',
+            activeNodes: ['server', 'client'],
+            packetPos: 37,
+            packetLabel: '500 Error',
+            packetColor: 'bg-rose-500 text-white border-rose-300',
+            description: 'O servidor devolve status 500 com uma mensagem genérica e segura, mantendo o processo Node.js de pé para outros usuários.',
+            techNote: 'HTTP/1.1 500 Internal Server Error | Content-Type: application/json',
+            badges: { client: 'Recebendo 500', dns: 'Concluído', server: 'Processo vivo', storage: 'Offline!' }
+          },
+          {
+            title: '6. Tratamento de Falha no Cliente',
+            short: 'Cliente',
+            protocolTag: 'Fallback UI',
+            activeNodes: ['client'],
+            packetPos: 12,
+            packetLabel: 'Erro 500',
+            packetColor: 'bg-rose-500 text-white border-rose-300',
+            description: 'A aplicação cliente identifica status >= 500 e exibe um aviso amigável: "Serviço temporariamente indisponível. Tente novamente."',
+            techNote: 'Boa prática: nunca deixar a requisição travada sem res.end() em caso de erro.',
+            badges: { client: 'Aviso exibido', dns: 'Concluído', server: 'Pronto p/ reqs', storage: 'Offline!' }
+          }
+        ]
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ESTADO DA APLICAÇÃO
+     * =========================================================================
+     */
+    let currentScenarioIndex = 0;
+    let currentStepIndex = 0;
+    let isPlaying = false;
+    let playTimer = null;
+
+    // Referências de DOM
+    const elScenarioButtons = document.getElementById('scenario-buttons');
+    const elStepperBar = document.getElementById('stepper-bar');
+    const elScenarioTypeBadge = document.getElementById('scenario-type-badge');
+    const elStatusCodeBadge = document.getElementById('status-code-badge');
+    const elUrlMethodPill = document.getElementById('url-method-pill');
+    const elUrlPathDisplay = document.getElementById('url-path-display');
+    const elStepCounter = document.getElementById('step-counter');
+    const elStepTitle = document.getElementById('step-title');
+    const elStepProtocolTag = document.getElementById('step-protocol-tag');
+    const elStepDescription = document.getElementById('step-description');
+    const elStepTechNote = document.getElementById('step-tech-note');
+    const elRawRequest = document.getElementById('raw-request');
+    const elRawResponse = document.getElementById('raw-response');
+    const elClientPreview = document.getElementById('client-preview');
+    const elPreviewStateLabel = document.getElementById('preview-state-label');
+    const elPanelRequest = document.getElementById('panel-request');
+    const elPanelResponse = document.getElementById('panel-response');
+    const elPanelPreview = document.getElementById('panel-preview');
+
+    const elAnimatedPacket = document.getElementById('animated-packet');
+    const elPacketLabel = document.getElementById('packet-label');
+    const elConnectionProgress = document.getElementById('connection-progress');
+
+    const elServerSubtitle = document.getElementById('server-subtitle');
+    const elStorageTitle = document.getElementById('storage-title');
+    const elStorageSubtitle = document.getElementById('storage-subtitle');
+
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnPlay = document.getElementById('btn-play');
+    const btnReset = document.getElementById('btn-reset');
+    const labelPlay = document.getElementById('label-play');
+    const iconPlay = document.getElementById('icon-play');
+    const speedSelect = document.getElementById('speed-select');
+
+    const nodesMap = {
+      client: { card: document.getElementById('node-client'), badge: document.getElementById('badge-client') },
+      dns: { card: document.getElementById('node-dns'), badge: document.getElementById('badge-dns') },
+      server: { card: document.getElementById('node-server'), badge: document.getElementById('badge-server') },
+      storage: { card: document.getElementById('node-storage'), badge: document.getElementById('badge-storage') },
+    };
+
+    /**
+     * Retorna classes de cor Tailwind para badges de status HTTP.
+     */
+    function getStatusClasses(color) {
+      const map = {
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+      };
+      return map[color] || map.sky;
+    }
+
+    /**
+     * Renderiza os botões de seleção de cenário.
+     */
+    function renderScenarioButtons() {
+      elScenarioButtons.innerHTML = '';
+      SCENARIOS.forEach((sc, idx) => {
+        const isActive = idx === currentScenarioIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3 py-2.5 rounded-xl text-left transition border text-xs font-semibold flex flex-col gap-0.5 ${
+          isActive
+            ? 'bg-sky-500/15 border-sky-500 text-white shadow-md shadow-sky-500/10'
+            : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+        }`;
+        btn.innerHTML = `
+          <span class="truncate">${sc.shortName}</span>
+          <span class="font-mono text-[10px] opacity-75 truncate">${sc.method} ${sc.path}</span>
+        `;
+        btn.addEventListener('click', () => selectScenario(idx));
+        elScenarioButtons.appendChild(btn);
+      });
+    }
+
+    /**
+     * Renderiza a barra de etapas (1 a 6) clicável.
+     */
+    function renderStepperBar() {
+      const scenario = SCENARIOS[currentScenarioIndex];
+      elStepperBar.innerHTML = '';
+      scenario.steps.forEach((st, idx) => {
+        const isCurrent = idx === currentStepIndex;
+        const isDone = idx < currentStepIndex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-2 rounded-xl border text-xs font-medium transition flex items-center justify-center gap-1.5 ${
+          isCurrent
+            ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-bold'
+            : isDone
+              ? 'bg-slate-800/80 border-slate-700 text-emerald-300'
+              : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-slate-300'
+        }`;
+        btn.innerHTML = `
+          <span class="w-4 h-4 rounded-full text-[10px] font-mono flex items-center justify-center ${
+            isCurrent ? 'bg-sky-500 text-slate-950 font-bold' : isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+          }">${idx + 1}</span>
+          <span class="truncate">${st.short}</span>
+        `;
+        btn.addEventListener('click', () => {
+          stopPlay();
+          currentStepIndex = idx;
+          renderCurrentStep();
+        });
+        elStepperBar.appendChild(btn);
+      });
+    }
+
+    /**
+     * Atualiza toda a interface de acordo com o cenário e etapa atuais.
+     */
+    function renderCurrentStep() {
+      const scenario = SCENARIOS[currentScenarioIndex];
+      const step = scenario.steps[currentStepIndex];
+
+      // Cabeçalho e URL
+      elScenarioTypeBadge.textContent = scenario.typeLabel;
+      elStatusCodeBadge.textContent = `${scenario.statusCode} ${scenario.statusText}`;
+      elStatusCodeBadge.className = `px-3 py-1 rounded-full text-xs font-mono font-bold border ${getStatusClasses(scenario.statusColor)}`;
+
+      elUrlMethodPill.textContent = scenario.method;
+      elUrlMethodPill.className = scenario.method === 'POST'
+        ? 'px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30'
+        : 'px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      elUrlPathDisplay.textContent = scenario.path;
+
+      // Rótulos dos nós de Servidor e Armazenamento
+      elServerSubtitle.textContent = scenario.serverSubtitle;
+      elStorageTitle.textContent = scenario.storageTitle;
+      elStorageSubtitle.textContent = scenario.storageSubtitle;
+
+      // Contador e Textos Didáticos
+      elStepCounter.textContent = `Etapa ${currentStepIndex + 1} de ${scenario.steps.length}`;
+      elStepTitle.textContent = step.title;
+      elStepProtocolTag.textContent = step.protocolTag;
+      elStepDescription.textContent = step.description;
+      elStepTechNote.textContent = step.techNote;
+
+      // Destaque dos 4 Nós da Rede
+      Object.keys(nodesMap).forEach((key) => {
+        const isActive = step.activeNodes.includes(key);
+        const { card, badge } = nodesMap[key];
+        badge.textContent = step.badges[key];
+        if (isActive) {
+          card.classList.remove('border-slate-700', 'opacity-65');
+          card.classList.add('border-sky-400', 'bg-slate-800/90', 'node-active');
+          badge.className = 'mt-2 px-2 py-0.5 rounded-md text-[11px] font-mono bg-sky-500/20 text-sky-200 border border-sky-500/30';
+        } else {
+          card.classList.remove('border-sky-400', 'bg-slate-800/90', 'node-active');
+          card.classList.add('border-slate-700', 'opacity-65');
+          badge.className = 'mt-2 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 text-slate-400';
+        }
+      });
+
+      // Posição e aparência do pacote animado (Desktop)
+      elAnimatedPacket.style.opacity = '1';
+      elAnimatedPacket.style.left = `${step.packetPos}%`;
+      elAnimatedPacket.className = `hidden md:flex packet-transition absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-bold shadow-lg border ${step.packetColor}`;
+      elPacketLabel.textContent = step.packetLabel;
+
+      // Progresso da linha horizontal
+      const progressPct = Math.round(((currentStepIndex) / (scenario.steps.length - 1)) * 100);
+      elConnectionProgress.style.width = `${progressPct}%`;
+
+      // Painel HTTP Request (revelado a partir da etapa 3 — índice 2)
+      if (currentStepIndex >= 2) {
+        elRawRequest.textContent = scenario.requestRaw;
+        elRawRequest.classList.remove('text-slate-600', 'italic');
+        elRawRequest.classList.add('text-sky-200');
+      } else {
+        elRawRequest.textContent = '// A requisição HTTP será enviada na Etapa 3\n// após a resolução DNS e o handshake TCP/TLS.';
+        elRawRequest.classList.remove('text-sky-200');
+        elRawRequest.classList.add('text-slate-600', 'italic');
+      }
+      elPanelRequest.classList.toggle('ring-2', currentStepIndex === 2);
+      elPanelRequest.classList.toggle('ring-sky-500/60', currentStepIndex === 2);
+
+      // Painel HTTP Response (revelado a partir da etapa 5 — índice 4)
+      if (currentStepIndex >= 4) {
+        elRawResponse.textContent = scenario.responseRaw;
+        elRawResponse.classList.remove('text-slate-600', 'italic');
+        elRawResponse.classList.add('text-emerald-200');
+      } else {
+        elRawResponse.textContent = '// Aguardando o servidor processar a requisição\n// e montar os cabeçalhos + corpo da resposta...';
+        elRawResponse.classList.remove('text-emerald-200');
+        elRawResponse.classList.add('text-slate-600', 'italic');
+      }
+      elPanelResponse.classList.toggle('ring-2', currentStepIndex === 4);
+      elPanelResponse.classList.toggle('ring-emerald-500/60', currentStepIndex === 4);
+
+      // Painel Preview do Cliente (revelado na etapa 6 — índice 5)
+      if (currentStepIndex >= 5) {
+        elClientPreview.innerHTML = scenario.previewHtml;
+        elPreviewStateLabel.textContent = 'Concluído';
+        elPreviewStateLabel.className = 'text-[11px] font-mono text-emerald-400';
+      } else {
+        elClientPreview.innerHTML = `
+          <div class="flex flex-col items-center justify-center text-center gap-2 py-4 text-slate-500">
+            <svg class="w-6 h-6 animate-spin text-sky-500/70" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <p class="text-xs">Navegador aguardando o término do ciclo HTTP...</p>
+          </div>
+        `;
+        elPreviewStateLabel.textContent = `Etapa ${currentStepIndex + 1}/6`;
+        elPreviewStateLabel.className = 'text-[11px] font-mono text-slate-400';
+      }
+      elPanelPreview.classList.toggle('ring-2', currentStepIndex === 5);
+      elPanelPreview.classList.toggle('ring-amber-500/60', currentStepIndex === 5);
+
+      // Estado dos botões Anterior/Próximo
+      btnPrev.disabled = currentStepIndex === 0;
+      btnNext.disabled = currentStepIndex === scenario.steps.length - 1;
+
+      renderStepperBar();
+    }
+
+    /**
+     * Troca o cenário ativo e reinicia na Etapa 1.
+     */
+    function selectScenario(index) {
+      stopPlay();
+      currentScenarioIndex = index;
+      currentStepIndex = 0;
+      renderScenarioButtons();
+      renderCurrentStep();
+    }
+
+    /**
+     * Controles de reprodução automática.
+     */
+    function startPlay() {
+      const scenario = SCENARIOS[currentScenarioIndex];
+      if (currentStepIndex >= scenario.steps.length - 1) {
+        currentStepIndex = 0;
+        renderCurrentStep();
+      }
+      isPlaying = true;
+      updatePlayButtonUI();
+      scheduleNextStep();
+    }
+
+    function stopPlay() {
+      isPlaying = false;
+      if (playTimer) {
+        clearTimeout(playTimer);
+        playTimer = null;
+      }
+      updatePlayButtonUI();
+    }
+
+    function scheduleNextStep() {
+      if (!isPlaying) return;
+      const delay = Number(speedSelect.value) || 2000;
+      playTimer = setTimeout(() => {
+        const scenario = SCENARIOS[currentScenarioIndex];
+        if (currentStepIndex < scenario.steps.length - 1) {
+          currentStepIndex += 1;
+          renderCurrentStep();
+          scheduleNextStep();
+        } else {
+          stopPlay();
+        }
+      }, delay);
+    }
+
+    function updatePlayButtonUI() {
+      if (isPlaying) {
+        labelPlay.textContent = 'Pausar';
+        iconPlay.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+        btnPlay.classList.remove('bg-sky-500', 'hover:bg-sky-400');
+        btnPlay.classList.add('bg-amber-400', 'hover:bg-amber-300');
+      } else {
+        labelPlay.textContent = currentStepIndex === 5 ? 'Rever Simulação' : 'Iniciar Simulação';
+        iconPlay.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        btnPlay.classList.remove('bg-amber-400', 'hover:bg-amber-300');
+        btnPlay.classList.add('bg-sky-500', 'hover:bg-sky-400');
+      }
+    }
+
+    // Listeners de Controle
+    btnPlay.addEventListener('click', () => {
+      if (isPlaying) stopPlay();
+      else startPlay();
+    });
+
+    btnPrev.addEventListener('click', () => {
+      stopPlay();
+      if (currentStepIndex > 0) {
+        currentStepIndex -= 1;
+        renderCurrentStep();
+      }
+    });
+
+    btnNext.addEventListener('click', () => {
+      stopPlay();
+      const max = SCENARIOS[currentScenarioIndex].steps.length - 1;
+      if (currentStepIndex < max) {
+        currentStepIndex += 1;
+        renderCurrentStep();
+      }
+    });
+
+    btnReset.addEventListener('click', () => {
+      stopPlay();
+      currentStepIndex = 0;
+      renderCurrentStep();
+    });
+
+    speedSelect.addEventListener('change', () => {
+      if (isPlaying) {
+        clearTimeout(playTimer);
+        scheduleNextStep();
+      }
+    });
+
+    // Atalhos de teclado (setas esquerda/direita para uso em sala de aula)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        btnNext.click();
+      } else if (e.key === 'ArrowLeft') {
+        btnPrev.click();
+      }
+    });
+
+    // Inicialização
+    window.addEventListener('DOMContentLoaded', () => {
+      renderScenarioButtons();
+      renderCurrentStep();
+    });
+  </script>
+</body>
+</html>
